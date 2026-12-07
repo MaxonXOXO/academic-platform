@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Storage;
 use App\Models\OeCourse;
+use App\Models\OeRegistration;
 use App\Models\OeSetting;
 use App\Models\OeVirtualClassroom;
 use App\Models\StaffProfile;
+use App\Models\Student;
 
 class OpenElectiveHodController extends Controller
 {
@@ -64,13 +67,33 @@ class OpenElectiveHodController extends Controller
             ->orderBy('name', 'ASC')
             ->get();
 
+        // Home department S5/S6 students with OE registration & internship exemption status
+        $branchStudentsRaw = Student::where('branch', $targetBranch)
+            ->where('semester', 5)
+            ->where('status', 'Approved')
+            ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, UPPER(name) ASC')
+            ->get();
+
+        $branchRegs = OeRegistration::with('allottedCourse')
+            ->whereIn('student_adm_no', $branchStudentsRaw->pluck('adm_no')->filter()->all())
+            ->get()
+            ->keyBy('student_adm_no');
+
+        $branchStudents = $branchStudentsRaw->map(function ($st) use ($branchRegs) {
+            $reg = $branchRegs->get($st->adm_no);
+            $st->oe_reg = $reg;
+            $st->is_internship_exempt = $reg ? (bool)$reg->is_internship_exempt : false;
+            return $st;
+        });
+
         return view('open_elective.hod_index', compact(
             'settings',
             'course',
             'enrolledStudents',
             'branchStats',
             'departmentFaculty',
-            'targetBranch'
+            'targetBranch',
+            'branchStudents'
         ));
     }
 
@@ -193,6 +216,91 @@ class OpenElectiveHodController extends Controller
             'status' => 'SUCCESS',
             'message' => "Faculty in charge updated to {$course->faculty_name}.",
             'faculty_name' => $course->faculty_name,
+        ]);
+    }
+
+    /**
+     * Save Internship Exemptions for own-branch students (registered or unregistered).
+     */
+    public function saveInternshipExemptions(Request $request)
+    {
+        $role = Session::get('userRole');
+        $userBranch = strtoupper(trim((string)Session::get('userBranch', '')));
+
+        if (!in_array($role, ['HOD', 'Super_Admin', 'Principal', 'Admin'])) {
+            return response()->json(['status' => 'ERROR', 'message' => 'Unauthorized.'], 403);
+        }
+
+        $targetBranch = strtoupper(trim((string)$request->input('branch', $userBranch)));
+        if ($role === 'HOD' && $targetBranch !== $userBranch) {
+            return response()->json(['status' => 'ERROR', 'message' => 'You can only mark internship students for your own department.'], 403);
+        }
+
+        $exemptAdmNos = array_values(array_unique(array_filter((array)$request->input('exempt_adm_nos', []))));
+
+        $branchStudents = Student::where('branch', $targetBranch)
+            ->where('semester', 5)
+            ->where('status', 'Approved')
+            ->get();
+
+        $markedCount = 0;
+        $unmarkedCount = 0;
+        $now = now();
+        $actorId = (string)Session::get('userId');
+
+        DB::transaction(function () use ($branchStudents, $exemptAdmNos, $targetBranch, $now, $actorId, &$markedCount, &$unmarkedCount) {
+            foreach ($branchStudents as $student) {
+                $admNo = $student->adm_no;
+                $isMarked = in_array($admNo, $exemptAdmNos, true);
+                $existing = OeRegistration::where('student_adm_no', $admNo)->first();
+
+                if ($isMarked) {
+                    if ($existing) {
+                        $existing->allotted_course_id = null;
+                        $existing->allocation_source = 'internship_exempt';
+                        $existing->status = 'finalized';
+                        $existing->is_internship_exempt = true;
+                        $existing->exempted_by = $actorId;
+                        $existing->exempted_at = $now;
+                        $existing->save();
+                    } else {
+                        OeRegistration::create([
+                            'student_adm_no' => $admNo,
+                            'sbte_reg_no' => $student->sbte_reg_no ?: $student->reg_no,
+                            'student_name' => $student->name,
+                            'parent_branch' => $targetBranch,
+                            'allotted_course_id' => null,
+                            'allocation_source' => 'internship_exempt',
+                            'status' => 'finalized',
+                            'is_internship_exempt' => true,
+                            'exempted_by' => $actorId,
+                            'exempted_at' => $now,
+                        ]);
+                    }
+                    OeVirtualClassroom::where('student_adm_no', $admNo)->delete();
+                    $markedCount++;
+                } elseif ($existing && $existing->is_internship_exempt) {
+                    if ($existing->hasAllFiveOptions()) {
+                        $existing->is_internship_exempt = false;
+                        $existing->exempted_by = null;
+                        $existing->exempted_at = null;
+                        $existing->allocation_source = null;
+                        $existing->allotted_course_id = null;
+                        $existing->status = 'submitted';
+                        $existing->save();
+                    } else {
+                        $existing->delete();
+                    }
+                    $unmarkedCount++;
+                }
+            }
+        });
+
+        return response()->json([
+            'status' => 'SUCCESS',
+            'message' => "{$targetBranch} Internship exemptions saved: {$markedCount} student(s) marked as Internship Exempted" . ($unmarkedCount > 0 ? ", {$unmarkedCount} unmarked." : '.') . " Admin can now re-run allocation & finalize.",
+            'marked_count' => $markedCount,
+            'unmarked_count' => $unmarkedCount,
         ]);
     }
 }

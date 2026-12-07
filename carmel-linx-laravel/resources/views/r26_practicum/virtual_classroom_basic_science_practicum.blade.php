@@ -908,10 +908,10 @@
                     <div>
                         <h3 class="font-bold text-sm text-cyan-400 flex items-center gap-2">
                             <span class="material-symbols-rounded text-base">local_library</span>
-                            <span>Self-Learning Assessment (CA1 - {{ $isChemistry ? '10 CIA Marks' : '5 CIA Marks' }})</span>
+                            <span>Self-Learning Assessment (CA1 - 5 CIA Marks)</span>
                         </h3>
                         <p class="text-xs text-slate-400 mt-0.5">
-                            Enter 4 module marks: M1, M2, M3, M4 evaluated out of {{ $isChemistry ? '15' : '10' }} Marks each. Average scaled to {{ $isChemistry ? '10' : '5' }} CIA Marks for CIE Register.
+                            Enter 4 module marks: M1, M2, M3, M4 evaluated out of {{ $isChemistry ? '15' : '10' }} Marks each. Average scaled to 5 CIA Marks for CIE Register.
                         </p>
                     </div>
                     <div class="flex items-center gap-2 flex-wrap">
@@ -949,7 +949,7 @@
                                 <th class="py-3 px-3 w-28 text-center text-sky-300 bg-sky-950/20">M2 ({{ $isChemistry ? 15 : 10 }})</th>
                                 <th class="py-3 px-3 w-28 text-center text-cyan-300 bg-cyan-950/20">M3 ({{ $isChemistry ? 15 : 10 }})</th>
                                 <th class="py-3 px-3 w-28 text-center text-indigo-300 bg-indigo-950/20">M4 ({{ $isChemistry ? 15 : 10 }})</th>
-                                <th class="py-3 px-3 w-32 text-center text-amber-300 bg-amber-950/30">SL Total ({{ $isChemistry ? '10M' : '5M' }})</th>
+                                <th class="py-3 px-3 w-32 text-center text-amber-300 bg-amber-950/30">SL Total (5M)</th>
                             </tr>
                         </thead>
                         <tbody class="text-sm font-normal">
@@ -1041,7 +1041,7 @@
                             <span>Continuous Internal Assessment (CIE) Register - Rev 2026</span>
                         </h3>
                         <p class="text-xs text-slate-400 mt-0.5">
-                            Scheme: Attendance (5M) + CA1 Self Learning ({{ $isChemistry ? '10M' : '5M' }}) + CE Continuous Lab (10M) + CA4/5 Theory Tests (10M) + CA2/3 Practical Tests (10M) = <strong class="text-amber-400">CIE 40 Marks</strong> | ESE ({{ $practicumCourseFile->ese_marks ?? 60 }}M)
+                            Scheme: Attendance (5M) + CA1 Self Learning (5M) + CE Continuous Lab (10M) + CA4/5 Theory Tests (10M) + CA2/3 Practical Tests (10M) = <strong class="text-amber-400">CIE 40 Marks</strong> | ESE ({{ $practicumCourseFile->ese_marks ?? 60 }}M)
                         </p>
                     </div>
 
@@ -1065,7 +1065,7 @@
                 <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800 text-[11px] text-slate-300 flex items-center justify-between flex-wrap gap-2 mb-2">
                     <div class="flex items-center gap-2">
                         <span class="material-symbols-rounded text-blue-400 text-sm">info</span>
-                        <span><strong>Attendance Slabs (5M):</strong> &ge;90%: 5 | 80-89%: 4 | 75-79%: 3 | 70-74%: 2 | 65-69%: 1 | &lt;65%: 0</span>
+                        <span><strong>Attendance Slabs (5M):</strong> &ge;90%: 5 | 80-89%: 4 | 75-79%: 3 | 70-74%: 2 | 60-69%: 1 | &lt;60%: 0</span>
                     </div>
                     <span class="text-emerald-400 font-semibold">⚡ Auto-saves on typing &bull; Tab/Enter moves down in column</span>
                 </div>
@@ -1080,7 +1080,7 @@
                                 <th rowspan="2" class="border-0 min-w-[170px] py-2.5">Student Name</th>
                                 <th colspan="3" class="border-0 text-center bg-blue-950/40 text-blue-300 py-1.5">Attendance (5M)</th>
                                 <th rowspan="2" class="border-0 text-center w-28 bg-amber-950/40 text-amber-300 py-2.5">
-                                    CA1 SL ({{ $isChemistry ? '10M' : '5M' }})<br>
+                                    CA1 SL (5M)<br>
                                     <button type="button" onclick="switchTheorySubtab('sl')" class="mt-1 px-2 py-0.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 rounded text-[10px] font-semibold transition cursor-pointer">Edit SLA &rarr;</button>
                                 </th>
                                 <th rowspan="2" class="border-0 text-center w-24 bg-sky-950/40 text-sky-300 py-2.5">CE Lab<br>(10M)</th>
@@ -3759,10 +3759,10 @@
             switchPracticumTab(tab);
         }
 
-        // Realtime Practicum Self-Learning Module input handler (4 marks: M1..M4 evaluated out of 15M -> 10M for Chemistry, 10M -> 5M for others)
+        // Realtime Practicum Self-Learning Module input handler (4 marks: M1..M4 evaluated out of 15M -> 5M for Chemistry, 10M -> 5M for others)
         const isChemSla = {{ $isChemistry ? 'true' : 'false' }};
         const maxModSla = isChemSla ? 15.0 : 10.0;
-        const maxConvSla = isChemSla ? 10.0 : 5.0;
+        const maxConvSla = 5.0;
 
         function handlePracticumSlaChange(regNo, moduleNum, val, inputEl) {
             const slaRow = document.querySelector(`.practicum-sla-student-row[data-reg-no="${regNo}"]`);
@@ -3971,7 +3971,7 @@
                 else if (num >= 80) mark = 4;
                 else if (num >= 75) mark = 3;
                 else if (num >= 70) mark = 2;
-                else if (num >= 65) mark = 1;
+                else if (num >= 60) mark = 1;
                 else mark = 0;
 
                 const row = input.closest('tr');

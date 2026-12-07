@@ -90,7 +90,7 @@ function goBackToClassroom() {
   <div><div class="meta-label">Semester</div><div class="meta-val">{{ $classroom->current_semester ?? $batchSubject->semester ?? 'N/A' }}</div></div>
   <div><div class="meta-label">Department</div><div class="meta-val">{{ function_exists('getFullBranchName') ? getFullBranchName($classroom->department ?? $classroom->branch ?? '') : ($classroom->department ?? $classroom->branch ?? 'N/A') }}</div></div>
   <div><div class="meta-label">Batch / Division</div><div class="meta-val">{{ $classroom->batch ?? $classroom->division ?? $classroom->classroom_id }}</div></div>
-  <div><div class="meta-label">Faculty In-Charge</div><div class="meta-val">{{ $assignedStaff->count() ? $assignedStaff->pluck('name')->implode(', ') : '—' }}</div></div>
+  <div><div class="meta-label">Faculty In-Charge</div><div class="meta-val">@include('r26_practicum.partials.faculty_in_charge')</div></div>
   <div><div class="meta-label">Academic Year</div><div class="meta-val">{{ date('Y') . '–' . (date('Y') + 1) }}</div></div>
   <div><div class="meta-label">Total Students</div><div class="meta-val">{{ $students->count() }}</div></div>
   <div><div class="meta-label">Report Generated</div><div class="meta-val">{{ date('d/m/Y, h:i A') }}</div></div>
@@ -164,7 +164,7 @@ function goBackToClassroom() {
               $pres = $theoryTotals[$st->reg_no]['present']  ?? 0;
               $pct  = $tot > 0 ? round(($pres / $tot) * 100, 1) : null;
               $am   = 0;
-              if ($pct !== null) { if($pct>=90) $am=5; elseif($pct>=80) $am=4; elseif($pct>=75) $am=3; elseif($pct>=70) $am=2; elseif($pct>=65) $am=1; }
+              if ($pct !== null) { if($pct>=90) $am=5; elseif($pct>=80) $am=4; elseif($pct>=75) $am=3; elseif($pct>=70) $am=2; elseif($pct>=60) $am=1; }
               $short = ($pct !== null && $pct < 75);
               $pc   = $pct === null ? 'sN' : ($pct >= 75 ? 'pct-h' : ($pct >= 65 ? 'pct-m' : 'pct-l'));
             @endphp

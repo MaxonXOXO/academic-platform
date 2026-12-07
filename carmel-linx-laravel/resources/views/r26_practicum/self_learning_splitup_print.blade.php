@@ -54,7 +54,7 @@
         </div>
         <div class="space-y-1 text-right">
             <p><strong>Syllabus Revision:</strong> {{ $batchSubject->syllabus_revision_code ?? 'Revision 2026 Practicum' }}</p>
-            <p><strong>Lecturer Name:</strong> {{ $lecturerName }}</p>
+            <p><strong>Faculty In-Charge:</strong> @include('r26_practicum.partials.faculty_in_charge')</p>
             <p><strong>Assessment Year:</strong> {{ $batchYear . ' - ' . ($batchYear + 1) }}</p>
             <p><strong>Generated Date:</strong> {{ date('d/m/Y') }}</p>
         </div>

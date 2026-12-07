@@ -182,7 +182,7 @@
                 <td style="width: 25%;"><strong>ESE Max Marks:</strong> {{ $practicumCourseFile->ese_marks ?? 60 }} Marks</td>
             </tr>
             <tr>
-                <td colspan="4"><strong>Course Faculty:</strong> {{ $assignedStaff->pluck('name')->implode(', ') ?: 'Course Faculty' }}</td>
+                <td colspan="4"><strong>Course Faculty:</strong> @include('r26_practicum.partials.faculty_in_charge')</td>
             </tr>
         </table>
 
@@ -205,10 +205,11 @@
                 <tr>
                     <th style="width: 38px;">%</th>
                     <th style="width: 32px;">M (5)</th>
-                    <th style="width: 28px;">M1 (10)</th>
-                    <th style="width: 28px;">M2 (10)</th>
-                    <th style="width: 28px;">M3 (10)</th>
-                    <th style="width: 28px;">M4 (10)</th>
+                    @php $slModMax = (!empty($isChemistry) || str_contains(strtoupper($batchSubject->subject_code ?? ''), '2003') || str_contains(strtoupper(str_replace([' ', '-'], '', $batchSubject->subject_code ?? '')), '1041')) ? 15 : 10; @endphp
+                    <th style="width: 28px;">M1 ({{ $slModMax }})</th>
+                    <th style="width: 28px;">M2 ({{ $slModMax }})</th>
+                    <th style="width: 28px;">M3 ({{ $slModMax }})</th>
+                    <th style="width: 28px;">M4 ({{ $slModMax }})</th>
                     <th style="width: 36px; background: #fef3c7;">SL (5)</th>
                     <th style="width: 36px;">Marks</th>
                     <th style="width: 30px;">Grade</th>

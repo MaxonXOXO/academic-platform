@@ -135,7 +135,7 @@ class Student extends Model
 
             if (!empty($oeStudentAdmNos)) {
                 return self::whereIn('adm_no', $oeStudentAdmNos)
-                    ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, UPPER(name) ASC');
+                    ->orderByRaw('UPPER(branch) ASC, UPPER(name) ASC');
             }
         }
 

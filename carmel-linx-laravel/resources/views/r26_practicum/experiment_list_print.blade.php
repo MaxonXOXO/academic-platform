@@ -271,7 +271,7 @@
             <td class="lbl">Course:</td>
             <td class="val"><strong>{{ $batchSubject->subject_code }}</strong> - {{ $batchSubject->subject_name }}</td>
             <td class="lbl">Faculty In-Charge:</td>
-            <td class="val">{{ $lecturerName }}</td>
+            <td class="val">@include('r26_practicum.partials.faculty_in_charge')</td>
         </tr>
         <tr>
             <td class="lbl">Total Experiments:</td>

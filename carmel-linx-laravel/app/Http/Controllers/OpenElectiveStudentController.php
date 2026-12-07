@@ -199,6 +199,14 @@ class OpenElectiveStudentController extends Controller
             }
         }
 
+        $existing = OeRegistration::where('student_adm_no', $student->adm_no)->first();
+        if ($existing && $existing->is_internship_exempt) {
+            return response()->json([
+                'status' => 'ERROR',
+                'message' => 'You are marked as Industrial Internship Exempted by your HOD and cannot submit Open Elective preferences.'
+            ], 422);
+        }
+
         // Atomic submission
         DB::beginTransaction();
         try {

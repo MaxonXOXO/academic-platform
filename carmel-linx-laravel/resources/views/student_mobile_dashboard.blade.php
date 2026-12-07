@@ -720,16 +720,16 @@
                             </div>
                             <div class="flex-grow-1">
                                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-1">
-                                    <strong class="text-white" style="font-size: 0.92rem; font-weight: 800;">Official Classes Concluded</strong>
-                                    <span class="badge bg-slate-800 text-slate-300 font-mono" style="font-size: 0.68rem; border: 1px solid rgba(255,255,255,0.1);">Concluded: 06 Oct 2026</span>
+                                    <strong class="text-white" style="font-size: 0.92rem; font-weight: 800;">Semester Examinations Active</strong>
+                                    <span class="badge bg-slate-800 text-slate-300 font-mono" style="font-size: 0.68rem; border: 1px solid rgba(255,255,255,0.1);">S1 Exams: 26 Nov 2026</span>
                                 </div>
                                 <p class="text-slate-300 mb-2" style="font-size: 0.8rem; line-height: 1.45;">
-                                    Regular instructional semester classes have officially concluded on <strong>06 October 2026</strong>. The daily period timetable is stopped during the SBTE Diploma Board Examination schedule.
+                                    Daily period timetables are paused: <strong>Rev 2026 Sem 1</strong> examinations commenced on <strong>26 November 2026</strong>, and <strong>Sem 3 &amp; Sem 5</strong> practical examinations are in progress.
                                 </p>
                                 <div class="p-2 rounded-2 d-flex align-items-center gap-2 mb-2" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.25);">
                                     <i class="fa-solid fa-clock-rotate-left text-emerald-400" style="font-size: 0.85rem;"></i>
                                     <span class="text-emerald-300 font-semibold" style="font-size: 0.74rem;">
-                                        Daily timetable display will reactivate on next semester commencement date.
+                                        Sem 4 &amp; Sem 6 classes will commence in December 2026.
                                     </span>
                                 </div>
                                 <div class="d-flex flex-wrap gap-2 pt-1 border-top border-slate-700 border-opacity-50" style="font-size: 0.72rem;">

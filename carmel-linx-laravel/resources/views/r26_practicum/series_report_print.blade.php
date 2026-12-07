@@ -68,7 +68,7 @@ function goBackToClassroom() {
   <div><div class="meta-label">Course / Subject</div><div class="meta-val"><strong>{{ $batchSubject->subject_code }}</strong> &bull; {{ $batchSubject->subject_name }}</div></div>
   <div><div class="meta-label">Semester &amp; Batch</div><div class="meta-val">Semester {{ $classroom->current_semester ?? $batchSubject->semester ?? 'N/A' }} ({{ $batchName ?? $classroom->batch ?? $classroom->division ?? $classroom->classroom_id }})</div></div>
   <div><div class="meta-label">Department</div><div class="meta-val">{{ $departmentName ?? (function_exists('getFullBranchName') ? getFullBranchName($classroom->department ?? '') : ($classroom->department ?? 'N/A')) }}</div></div>
-  <div><div class="meta-label">Faculty In-Charge</div><div class="meta-val">{{ $lecturerName ?? ($assignedStaff->count() ? $assignedStaff->pluck('name')->implode(', ') : 'Faculty Member') }}</div></div>
+  <div><div class="meta-label">Faculty In-Charge</div><div class="meta-val">@include('r26_practicum.partials.faculty_in_charge')</div></div>
   <div><div class="meta-label">Curriculum Revision</div><div class="meta-val">Revision 2026 &bull; Practicum Continuous Assessment</div></div>
   <div><div class="meta-label">Weightage Scheme</div><div class="meta-val">Theory Tests (10M) + Practical Tests (10M) = <strong style="color: #4338ca;">20 Marks Total</strong></div></div>
 </div>

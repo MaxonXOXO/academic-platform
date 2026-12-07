@@ -68,7 +68,10 @@ function goBackToClassroom() {
   <div><div class="meta-label">Course / Subject</div><div class="meta-val"><strong>{{ $batchSubject->subject_code }}</strong> &bull; {{ $batchSubject->subject_name }}</div></div>
   <div><div class="meta-label">Semester &amp; Batch</div><div class="meta-val">Semester {{ $classroom->current_semester ?? $batchSubject->semester ?? 'N/A' }} ({{ $batchName ?? $classroom->batch ?? $classroom->division ?? $classroom->classroom_id }})</div></div>
   <div><div class="meta-label">Department</div><div class="meta-val">{{ $departmentName ?? (function_exists('getFullBranchName') ? getFullBranchName($classroom->department ?? '') : ($classroom->department ?? 'N/A')) }}</div></div>
-  <div><div class="meta-label">Faculty In-Charge</div><div class="meta-val">{{ $lecturerName ?? ($assignedStaff->count() ? $assignedStaff->pluck('name')->implode(', ') : 'Faculty Member') }}</div></div>
+  <div>
+    <div class="meta-label">Faculty In-Charge</div>
+    <div class="meta-val">@include('r26_practicum.partials.faculty_in_charge')</div>
+  </div>
   <div><div class="meta-label">Curriculum Revision</div><div class="meta-val">Revision 2026 &bull; Practicum Assessment Model</div></div>
   <div><div class="meta-label">Maximum CIA Marks</div><div class="meta-val"><strong style="color: #15803d;">40 Marks</strong> (Attendance 5 + SLA 5 + Lab CE 10 + Series 20)</div></div>
 </div>

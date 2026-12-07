@@ -23,6 +23,9 @@ class OeRegistration extends Model
         'registered_at',
         'ip_address',
         'status',
+        'is_internship_exempt',
+        'exempted_by',
+        'exempted_at',
     ];
 
     protected $casts = [
@@ -33,6 +36,8 @@ class OeRegistration extends Model
         'option_5_course_id' => 'integer',
         'allotted_course_id' => 'integer',
         'registered_at' => 'datetime',
+        'is_internship_exempt' => 'boolean',
+        'exempted_at' => 'datetime',
     ];
 
     protected $appends = [

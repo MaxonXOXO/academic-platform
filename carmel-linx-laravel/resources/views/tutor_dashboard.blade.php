@@ -406,6 +406,9 @@
                 <button onclick="printStudentCredentials()" class="px-2.5 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg font-semibold text-xs flex items-center gap-1 transition-premium cursor-pointer shadow-sm" title="Print Student First Login Credentials List">
                   <span class="material-symbols-rounded text-[15px]">key</span> Credentials
                 </button>
+                <button onclick="printOpenElectiveAllotment()" class="px-2.5 py-1.5 bg-violet-600 hover:bg-violet-500 text-white rounded-lg font-semibold text-xs flex items-center gap-1 transition-premium cursor-pointer shadow-sm" title="Print S6 Open Elective Branch Allotment List (PDF)">
+                  <span class="material-symbols-rounded text-[15px]">picture_as_pdf</span> S6 OE Allotment
+                </button>
                 <button onclick="openBulkImportModal()" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-semibold text-xs flex items-center gap-1 transition-premium cursor-pointer shadow-sm">
                   <span class="material-symbols-rounded text-[15px]">upload_file</span> Import
                 </button>
@@ -2698,6 +2701,12 @@
           console.error(err);
           alert('Could not determine classroom batch ID.');
         });
+    }
+
+    function printOpenElectiveAllotment() {
+      const activeClass = window.supervisedClassroomId || (document.getElementById('filterClassroom') ? document.getElementById('filterClassroom').value : '');
+      const url = '/open-elective/branch-allotment-pdf' + (activeClass ? `?classroom_id=${encodeURIComponent(activeClass)}` : '');
+      window.open(url, '_blank');
     }
 
     function printClassRegister() {

@@ -14,6 +14,7 @@ use App\Models\R26HealthPhysicalCourseFile;
 use App\Models\R26HealthPhysicalEvaluation;
 use App\Models\R26HealthPhysicalFitnessTest;
 use App\Models\R26HealthPhysicalEseMark;
+use App\Models\R26OpenEndedEvaluation;
 use App\Models\StaffProfile;
 use App\Models\StudentProfile;
 
@@ -173,149 +174,28 @@ class R26VirtualClassroomHealthPhysicalController extends Controller
             }
         }
 
+        // Open Ended Experiment Evaluations (50M -> 10M)
+        $openEndedEvals = R26OpenEndedEvaluation::where('batch_subject_id', $subjectId)
+            ->get()
+            ->keyBy('reg_no');
+
         // ESE Marks
         $eseMarks = R26HealthPhysicalEseMark::where('batch_subject_id', $subjectId)
             ->get()
             ->keyBy('reg_no');
 
         // Student Results Computation (60 CIE + 40 ESE = 100)
-        // CIE Breakdown: Attendance (5M) + Continuous Evaluation (25M from 50M) + Series Tests (30M = CA1 15M + CA2 15M) = 60M
-        $studentResults = $students->map(function ($student) use (
+        // CIE Breakdown: Attendance (5M) + Continuous Evaluation (30M from 50M) + Series Tests (15M from CA1 15M + CA2 15M) + Open Ended (10M from 50M) = 60M
+        $studentResults = $this->computeStudentResults(
+            $students,
             $subjectOfficialAttendance,
             $attendanceData,
             $activityEvals,
             $fitnessTests,
+            $openEndedEvals,
             $eseMarks,
             $series1Mode
-        ) {
-            $regNo = $student->reg_no;
-
-            // 1. Attendance (Teams Upload / Log / Override)
-            $stOfficial = $subjectOfficialAttendance->get($regNo);
-            $teamsUploadedPct = null;
-            $overridePct = null;
-            if ($stOfficial) {
-                if ($stOfficial->teams_percentage !== null) {
-                    $teamsUploadedPct = (float)$stOfficial->teams_percentage;
-                } elseif ($stOfficial->final_percentage !== null && $stOfficial->override_percentage === null) {
-                    $teamsUploadedPct = (float)$stOfficial->final_percentage;
-                }
-                if ($stOfficial->override_percentage !== null) {
-                    $overridePct = (float)$stOfficial->override_percentage;
-                }
-            }
-
-            $stAtt = $attendanceData->get($regNo, collect());
-            $totalAtt = $stAtt->count();
-            $present = $stAtt->whereIn('status', ['Present', 'Late'])->count();
-            $logAttPct = $totalAtt > 0 ? round(($present / $totalAtt) * 100, 1) : null;
-
-            $rawAttPercentage = $teamsUploadedPct !== null ? $teamsUploadedPct : $logAttPct;
-            $effectivePct = $overridePct !== null ? $overridePct : $rawAttPercentage;
-
-            $attMarks = 0.0;
-            if ($effectivePct !== null) {
-                if ($effectivePct >= 90) { $attMarks = 5.0; }
-                elseif ($effectivePct >= 80) { $attMarks = 4.0; }
-                elseif ($effectivePct >= 75) { $attMarks = 3.0; }
-                elseif ($effectivePct >= 70) { $attMarks = 2.0; }
-                elseif ($effectivePct >= 65) { $attMarks = 1.0; }
-                else { $attMarks = 0.0; }
-            }
-
-            // 2. Continuous Activity Log (Max 25 CIE Marks, scaled from 50M whole number entry)
-            $stActs = $activityEvals->get($regNo, collect());
-            $stEval = $stActs->first();
-            $avgScore50 = $stEval ? floatval($stEval->total_score_50) : 0.00;
-            $activityMarks = round(($avgScore50 / 50.0) * 25.0, 1);
-
-            // 3. Fitness / Series Tests CA1 & CA2 (Max 15M each, Total 30M)
-            // Supports accidental 15M direct entry for Series 1 as well as standard 40M converted to 15M
-            $stTests = $fitnessTests->get($regNo, collect());
-            $ca1 = $stTests->where('test_no', 'CA1')->first();
-            $ca2 = $stTests->where('test_no', 'CA2')->first();
-
-            $ca1Absent = $ca1 ? (bool)$ca1->is_absent : false;
-            $ca2Absent = $ca2 ? (bool)$ca2->is_absent : false;
-
-            $c1Mode = $ca1 ? ($ca1->criteria_json['mode'] ?? $series1Mode) : $series1Mode;
-            $c2Mode = $ca2 ? ($ca2->criteria_json['mode'] ?? 'scaled_40') : 'scaled_40';
-
-            if ($ca1 && !$ca1Absent) {
-                if ($c1Mode === 'direct_15') {
-                    $ca1Raw = floatval($ca1->criteria_json['raw_score'] ?? round(($ca1->total_score_40 / 40.0) * 15.0, 1));
-                    $ca1Conv = min(15.0, max(0.0, $ca1Raw));
-                } else {
-                    $ca1Raw = floatval($ca1->total_score_40);
-                    $ca1Conv = round(($ca1Raw / 40.0) * 15.0, 1);
-                }
-            } else {
-                $ca1Raw = 0.0;
-                $ca1Conv = 0.0;
-            }
-
-            if ($ca2 && !$ca2Absent) {
-                if ($c2Mode === 'direct_15') {
-                    $ca2Raw = floatval($ca2->criteria_json['raw_score'] ?? round(($ca2->total_score_40 / 40.0) * 15.0, 1));
-                    $ca2Conv = min(15.0, max(0.0, $ca2Raw));
-                } else {
-                    $ca2Raw = floatval($ca2->total_score_40);
-                    $ca2Conv = round(($ca2Raw / 40.0) * 15.0, 1);
-                }
-            } else {
-                $ca2Raw = 0.0;
-                $ca2Conv = 0.0;
-            }
-
-            $testMarks = round($ca1Conv + $ca2Conv, 1);
-
-            // Total CIE Marks (Max 60: 5 Att + 25 Continuous + 30 Series)
-            $totalCieMarks = round(($attMarks + $activityMarks + $testMarks) * 2) / 2;
-            if ($totalCieMarks > 60.0) $totalCieMarks = 60.0;
-
-            // ESE Marks (Max 40)
-            $stEse = $eseMarks->get($regNo);
-            $fScore = $stEse ? floatval($stEse->fitness_test_score) : 0.00;
-            $sScore = $stEse ? floatval($stEse->skill_demo_score) : 0.00;
-            $vScore = $stEse ? floatval($stEse->viva_score) : 0.00;
-            $rScore = $stEse ? floatval($stEse->record_score) : 0.00;
-            $totalEse = ($stEse && !$stEse->is_absent) ? ($fScore + $sScore + $vScore + $rScore) : 0.00;
-
-            $totalCourseMarks = round($totalCieMarks + $totalEse, 1);
-            $isPassed = ($totalEse >= 16.0 && $totalCieMarks >= 24.0 && $totalCourseMarks >= 40.0);
-
-            return [
-                'reg_no' => $student->reg_no,
-                'sbte_reg_no' => $student->sbte_reg_no ?? $student->reg_no,
-                'name' => $student->name,
-                'roll_no' => $student->roll_no,
-                'total_sessions' => $totalAtt ?: 30,
-                'attended_sessions' => $present ?: ($totalAtt ?: 30),
-                'raw_att_percentage' => $rawAttPercentage,
-                'attendance_override_pct' => $overridePct,
-                'att_percentage' => $effectivePct,
-                'att_marks' => $attMarks,
-                'activity_total_50' => round($avgScore50),
-                'activity_marks' => $activityMarks,
-                'ca1_raw' => $ca1Raw,
-                'ca1_conv' => $ca1Conv,
-                'ca1_absent' => $ca1Absent,
-                'ca1_mode' => $c1Mode,
-                'ca2_raw' => $ca2Raw,
-                'ca2_conv' => $ca2Conv,
-                'ca2_absent' => $ca2Absent,
-                'ca2_mode' => $c2Mode,
-                'test_marks' => $testMarks,
-                'total_cie_marks' => $totalCieMarks,
-                'ese_fitness' => $fScore,
-                'ese_skill' => $sScore,
-                'ese_viva' => $vScore,
-                'ese_record' => $rScore,
-                'total_ese' => $totalEse,
-                'total_course_marks' => $totalCourseMarks,
-                'is_passed' => $isPassed
-            ];
-        });
+        );
 
         // Assigned Staff
         $assignedStaff = DB::table('subject_staff_assignments')
@@ -468,6 +348,7 @@ class R26VirtualClassroomHealthPhysicalController extends Controller
             'studentResults',
             'activityEvals',
             'fitnessTests',
+            'openEndedEvals',
             'series1Mode',
             'subjectOfficialAttendance',
             'eseMarks',
@@ -505,6 +386,7 @@ class R26VirtualClassroomHealthPhysicalController extends Controller
         $lessonPlans = LessonPlan::where('batch_subject_id', $subjectId)->orderBy('day_no')->get();
         $activityEvals = R26HealthPhysicalEvaluation::where('batch_subject_id', $subjectId)->get()->groupBy('reg_no');
         $fitnessTests = R26HealthPhysicalFitnessTest::where('batch_subject_id', $subjectId)->get()->groupBy('reg_no');
+        $openEndedEvals = R26OpenEndedEvaluation::where('batch_subject_id', $subjectId)->get()->keyBy('reg_no');
         $eseMarks = R26HealthPhysicalEseMark::where('batch_subject_id', $subjectId)->get()->keyBy('reg_no');
 
         // Check Series 1 Mode
@@ -553,122 +435,16 @@ class R26VirtualClassroomHealthPhysicalController extends Controller
             ->select('staff_profiles.name', 'staff_profiles.designation', 'staff_profiles.mobile_no')
             ->get();
 
-        $studentResults = $students->map(function ($student) use (
+        $studentResults = $this->computeStudentResults(
+            $students,
             $subjectOfficialAttendance,
             $attendanceData,
             $activityEvals,
             $fitnessTests,
+            $openEndedEvals,
             $eseMarks,
             $series1Mode
-        ) {
-            $regNo = $student->reg_no;
-
-            // Attendance
-            $stOfficial = $subjectOfficialAttendance->get($regNo);
-            $teamsUploadedPct = null;
-            $overridePct = null;
-            if ($stOfficial) {
-                if ($stOfficial->teams_percentage !== null) {
-                    $teamsUploadedPct = (float)$stOfficial->teams_percentage;
-                } elseif ($stOfficial->final_percentage !== null && $stOfficial->override_percentage === null) {
-                    $teamsUploadedPct = (float)$stOfficial->final_percentage;
-                }
-                if ($stOfficial->override_percentage !== null) {
-                    $overridePct = (float)$stOfficial->override_percentage;
-                }
-            }
-
-            $stAtt = $attendanceData->get($regNo, collect());
-            $totalAtt = $stAtt->count();
-            $present = $stAtt->whereIn('status', ['Present', 'Late'])->count();
-            $logAttPct = $totalAtt > 0 ? round(($present / $totalAtt) * 100, 1) : null;
-
-            $rawAttPercentage = $teamsUploadedPct !== null ? $teamsUploadedPct : $logAttPct;
-            $effectivePct = $overridePct !== null ? $overridePct : $rawAttPercentage;
-
-            if ($effectivePct !== null) {
-                if ($effectivePct >= 90) { $attMarks = 5.0; }
-                elseif ($effectivePct >= 80) { $attMarks = 4.0; }
-                elseif ($effectivePct >= 75) { $attMarks = 3.0; }
-                elseif ($effectivePct >= 70) { $attMarks = 2.0; }
-                elseif ($effectivePct >= 65) { $attMarks = 1.0; }
-                else { $attMarks = 0.0; }
-            } else {
-                $attMarks = 0.0;
-            }
-
-            $stActs = $activityEvals->get($regNo, collect());
-            $stEval = $stActs->first();
-            $tot50 = $stEval ? floatval($stEval->total_score_50) : 0.0;
-            $activityMarks = round(($tot50 / 50.0) * 25.0, 1);
-
-            $stTests = $fitnessTests->get($regNo, collect());
-            $ca1 = $stTests->where('test_no', 'CA1')->first();
-            $ca2 = $stTests->where('test_no', 'CA2')->first();
-
-            $ca1Absent = $ca1 ? (bool)$ca1->is_absent : false;
-            $ca2Absent = $ca2 ? (bool)$ca2->is_absent : false;
-
-            $c1Mode = $ca1 ? ($ca1->criteria_json['mode'] ?? $series1Mode) : $series1Mode;
-            $c2Mode = $ca2 ? ($ca2->criteria_json['mode'] ?? 'scaled_40') : 'scaled_40';
-
-            if ($ca1 && !$ca1Absent) {
-                if ($c1Mode === 'direct_15') {
-                    $ca1Raw = floatval($ca1->criteria_json['raw_score'] ?? round(($ca1->total_score_40 / 40.0) * 15.0, 1));
-                    $ca1Conv = min(15.0, max(0.0, $ca1Raw));
-                } else {
-                    $ca1Raw = floatval($ca1->total_score_40);
-                    $ca1Conv = round(($ca1Raw / 40.0) * 15.0, 1);
-                }
-            } else {
-                $ca1Raw = 0.0;
-                $ca1Conv = 0.0;
-            }
-
-            if ($ca2 && !$ca2Absent) {
-                if ($c2Mode === 'direct_15') {
-                    $ca2Raw = floatval($ca2->criteria_json['raw_score'] ?? round(($ca2->total_score_40 / 40.0) * 15.0, 1));
-                    $ca2Conv = min(15.0, max(0.0, $ca2Raw));
-                } else {
-                    $ca2Raw = floatval($ca2->total_score_40);
-                    $ca2Conv = round(($ca2Raw / 40.0) * 15.0, 1);
-                }
-            } else {
-                $ca2Raw = 0.0;
-                $ca2Conv = 0.0;
-            }
-
-            $testMarks = round($ca1Conv + $ca2Conv, 1);
-            $totalCieMarks = round($attMarks + $activityMarks + $testMarks, 1);
-            if ($totalCieMarks > 60.0) $totalCieMarks = 60.0;
-
-            $stEse = $eseMarks->get($regNo);
-            $totalEse = ($stEse && !$stEse->is_absent) ? floatval($stEse->total_ese_40) : 0.0;
-            $totalCourseMarks = round($totalCieMarks + $totalEse, 1);
-
-            return [
-                'reg_no' => $student->reg_no,
-                'name' => $student->name,
-                'roll_no' => $student->roll_no,
-                'total_sessions' => $totalAtt ?: 30,
-                'attended_sessions' => $present ?: ($totalAtt ?: 30),
-                'raw_att_percentage' => $rawAttPercentage,
-                'attendance_override_pct' => $overridePct,
-                'att_percentage' => $effectivePct !== null ? $effectivePct : 0.0,
-                'att_marks' => $attMarks,
-                'activity_score_50' => round($tot50),
-                'activity_marks' => $activityMarks,
-                'ca1_raw' => $ca1Raw,
-                'ca1_conv' => $ca1Conv,
-                'ca2_raw' => $ca2Raw,
-                'ca2_conv' => $ca2Conv,
-                'test_marks' => $testMarks,
-                'total_cie_marks' => $totalCieMarks,
-                'total_ese' => $totalEse,
-                'total_course_marks' => $totalCourseMarks,
-                'is_passed' => ($totalCourseMarks >= 40.0 && $totalCieMarks >= 24.0)
-            ];
-        });
+        );
 
         // Surveys for Indirect Attainment Report
         $exitSurvey = DB::table('course_exit_surveys')
@@ -697,10 +473,201 @@ class R26VirtualClassroomHealthPhysicalController extends Controller
 
         return view('r26_health_physical.reports_print', compact(
             'batchSubject', 'classroom', 'students', 'hpCourseFile', 'lessonPlans',
-            'activityEvals', 'fitnessTests', 'eseMarks', 'studentResults', 'evalScheme', 'type',
+            'activityEvals', 'fitnessTests', 'openEndedEvals', 'eseMarks', 'studentResults', 'evalScheme', 'type',
             'exitSurvey', 'exitSurveyResponses', 'midSemSurvey', 'midSemResponses',
             'attendanceData', 'assignedStaff', 'series1Mode'
         ));
+    }
+
+    /**
+     * Compute consolidated CIE (60M = 5 Att + 30 CE + 15 Series + 10 Open Ended), ESE (40M), and SBTE Final Grade.
+     * All CIE and converted marks are strictly rounded off to whole numbers (no decimals).
+     */
+    private function computeStudentResults(
+        $students,
+        $subjectOfficialAttendance,
+        $attendanceData,
+        $activityEvals,
+        $fitnessTests,
+        $openEndedEvals,
+        $eseMarks,
+        $series1Mode
+    ) {
+        return $students->map(function ($student) use (
+            $subjectOfficialAttendance,
+            $attendanceData,
+            $activityEvals,
+            $fitnessTests,
+            $openEndedEvals,
+            $eseMarks,
+            $series1Mode
+        ) {
+            $regNo = $student->reg_no;
+
+            // 1. Attendance (Teams Upload / Log / Override -> Max 5M)
+            $stOfficial = $subjectOfficialAttendance->get($regNo);
+            $teamsUploadedPct = null;
+            $overridePct = null;
+            if ($stOfficial) {
+                if ($stOfficial->teams_percentage !== null) {
+                    $teamsUploadedPct = (float)$stOfficial->teams_percentage;
+                } elseif ($stOfficial->final_percentage !== null && $stOfficial->override_percentage === null) {
+                    $teamsUploadedPct = (float)$stOfficial->final_percentage;
+                }
+                if ($stOfficial->override_percentage !== null) {
+                    $overridePct = (float)$stOfficial->override_percentage;
+                }
+            }
+
+            $stAtt = $attendanceData->get($regNo, collect());
+            $totalAtt = $stAtt->count();
+            $present = $stAtt->whereIn('status', ['Present', 'Late'])->count();
+            $logAttPct = $totalAtt > 0 ? round(($present / $totalAtt) * 100, 1) : null;
+
+            $rawAttPercentage = $teamsUploadedPct !== null ? $teamsUploadedPct : $logAttPct;
+            $effectivePct = $overridePct !== null ? $overridePct : $rawAttPercentage;
+
+            $attMarks = 0;
+            if ($effectivePct !== null) {
+                if ($effectivePct >= 90) { $attMarks = 5; }
+                elseif ($effectivePct >= 80) { $attMarks = 4; }
+                elseif ($effectivePct >= 75) { $attMarks = 3; }
+                elseif ($effectivePct >= 70) { $attMarks = 2; }
+                elseif ($effectivePct >= 60) { $attMarks = 1; }
+                else { $attMarks = 0; }
+            }
+
+            // 2. Continuous Evaluation (50M -> Converted to 30M, rounded off)
+            $stActs = $activityEvals->get($regNo, collect());
+            $stEval = $stActs->first();
+            $avgScore50 = $stEval ? floatval($stEval->total_score_50) : 0.0;
+            $activityMarks = (int)round(($avgScore50 / 50.0) * 30.0);
+
+            // 3. Series Tests CA1 & CA2 (40M -> 15M each, then averaged to 15M, rounded off)
+            // Preserves accidental 15M direct entry for Series 1 if direct_15 mode is active
+            $stTests = $fitnessTests->get($regNo, collect());
+            $ca1 = $stTests->where('test_no', 'CA1')->first();
+            $ca2 = $stTests->where('test_no', 'CA2')->first();
+
+            $ca1Absent = $ca1 ? (bool)$ca1->is_absent : false;
+            $ca2Absent = $ca2 ? (bool)$ca2->is_absent : false;
+
+            $c1Mode = $ca1 ? ($ca1->criteria_json['mode'] ?? $series1Mode) : $series1Mode;
+            $c2Mode = $ca2 ? ($ca2->criteria_json['mode'] ?? 'scaled_40') : 'scaled_40';
+
+            if ($ca1 && !$ca1Absent) {
+                if ($c1Mode === 'direct_15') {
+                    $ca1Raw = floatval($ca1->criteria_json['raw_score'] ?? round(($ca1->total_score_40 / 40.0) * 15.0, 1));
+                    $ca1ConvExact = min(15.0, max(0.0, $ca1Raw));
+                } else {
+                    $ca1Raw = floatval($ca1->total_score_40);
+                    $ca1ConvExact = ($ca1Raw / 40.0) * 15.0;
+                }
+            } else {
+                $ca1Raw = 0.0;
+                $ca1ConvExact = 0.0;
+            }
+            $ca1Conv = (int)round($ca1ConvExact);
+
+            if ($ca2 && !$ca2Absent) {
+                if ($c2Mode === 'direct_15') {
+                    $ca2Raw = floatval($ca2->criteria_json['raw_score'] ?? round(($ca2->total_score_40 / 40.0) * 15.0, 1));
+                    $ca2ConvExact = min(15.0, max(0.0, $ca2Raw));
+                } else {
+                    $ca2Raw = floatval($ca2->total_score_40);
+                    $ca2ConvExact = ($ca2Raw / 40.0) * 15.0;
+                }
+            } else {
+                $ca2Raw = 0.0;
+                $ca2ConvExact = 0.0;
+            }
+            $ca2Conv = (int)round($ca2ConvExact);
+
+            // Final Series (15M): average of CA1 (15M) and CA2 (15M), rounded off
+            $testMarks = (int)round(($ca1ConvExact + $ca2ConvExact) / 2.0);
+
+            // 4. Open Ended Experiment (50M -> Converted to 10M, rounded off)
+            $stOpen = $openEndedEvals->get($regNo);
+            $openEnded50 = $stOpen ? (int)round(floatval($stOpen->total_score_50)) : 0;
+            $openEndedMarks = (int)round(($openEnded50 / 50.0) * 10.0);
+
+            // 5. Total CIA Marks (Max 60: 5 Att + 30 CE + 15 Series + 10 Open Ended)
+            $totalCieMarks = (int)round($attMarks + $activityMarks + $testMarks + $openEndedMarks);
+            if ($totalCieMarks > 60) {
+                $totalCieMarks = 60;
+            }
+
+            // 6. ESE Marks (Max 40)
+            $stEse = $eseMarks->get($regNo);
+            $fScore = $stEse ? floatval($stEse->fitness_test_score) : 0.0;
+            $sScore = $stEse ? floatval($stEse->skill_demo_score) : 0.0;
+            $vScore = $stEse ? floatval($stEse->viva_score) : 0.0;
+            $rScore = $stEse ? floatval($stEse->record_score) : 0.0;
+            $eseAbsent = $stEse ? (bool)$stEse->is_absent : false;
+            $totalEseRaw = ($stEse && !$eseAbsent) ? ($stEse->total_ese_40 > 0 ? floatval($stEse->total_ese_40) : ($fScore + $sScore + $vScore + $rScore)) : 0.0;
+            $totalEse = (int)round($totalEseRaw);
+
+            // 7. Grand Total (100M) & SBTE Final Grade
+            $totalCourseMarks = (int)round($totalCieMarks + $totalEse);
+            $isPassed = ($totalEse >= 16 && $totalCieMarks >= 24 && $totalCourseMarks >= 40);
+
+            if ($eseAbsent) {
+                $grade = 'AB';
+            } elseif ($totalCieMarks < 24 || ($totalEse > 0 && $totalEse < 16)) {
+                $grade = 'F';
+            } elseif ($totalCourseMarks >= 90) {
+                $grade = 'S';
+            } elseif ($totalCourseMarks >= 80) {
+                $grade = 'A';
+            } elseif ($totalCourseMarks >= 70) {
+                $grade = 'B';
+            } elseif ($totalCourseMarks >= 60) {
+                $grade = 'C';
+            } elseif ($totalCourseMarks >= 50) {
+                $grade = 'D';
+            } elseif ($totalCourseMarks >= 40) {
+                $grade = 'E';
+            } else {
+                $grade = 'F';
+            }
+
+            return [
+                'reg_no' => $student->reg_no,
+                'sbte_reg_no' => $student->sbte_reg_no ?? $student->reg_no,
+                'name' => $student->name,
+                'roll_no' => $student->roll_no,
+                'total_sessions' => $totalAtt ?: 30,
+                'attended_sessions' => $present ?: ($totalAtt ?: 30),
+                'raw_att_percentage' => $rawAttPercentage,
+                'attendance_override_pct' => $overridePct,
+                'att_percentage' => $effectivePct !== null ? $effectivePct : 0.0,
+                'att_marks' => $attMarks,
+                'activity_total_50' => (int)round($avgScore50),
+                'activity_score_50' => (int)round($avgScore50),
+                'activity_marks' => $activityMarks,
+                'ca1_raw' => $ca1Raw,
+                'ca1_conv' => $ca1Conv,
+                'ca1_absent' => $ca1Absent,
+                'ca1_mode' => $c1Mode,
+                'ca2_raw' => $ca2Raw,
+                'ca2_conv' => $ca2Conv,
+                'ca2_absent' => $ca2Absent,
+                'ca2_mode' => $c2Mode,
+                'test_marks' => $testMarks,
+                'open_ended_50' => $openEnded50,
+                'open_ended_marks' => $openEndedMarks,
+                'total_cie_marks' => $totalCieMarks,
+                'ese_fitness' => $fScore,
+                'ese_skill' => $sScore,
+                'ese_viva' => $vScore,
+                'ese_record' => $rScore,
+                'ese_absent' => $eseAbsent,
+                'total_ese' => $totalEse,
+                'total_course_marks' => $totalCourseMarks,
+                'is_passed' => $isPassed,
+                'grade' => $grade,
+            ];
+        });
     }
 
     /**
@@ -911,6 +878,77 @@ class R26VirtualClassroomHealthPhysicalController extends Controller
         return response()->json(['status' => 'SUCCESS', 'message' => "Physical Fitness {$testNo} test scores saved successfully! ({$modeLabel})"]);
     }
 
+    private function computeAttendanceMark(float $percentage): float
+    {
+        if ($percentage >= 90) return 5.0;
+        if ($percentage >= 80) return 4.0;
+        if ($percentage >= 75) return 3.0;
+        if ($percentage >= 70) return 2.0;
+        if ($percentage >= 60) return 1.0;
+        return 0.0;
+    }
+
+    /**
+     * Persist or clear an attendance override without writing NULL into non-nullable columns.
+     */
+    private function persistAttendanceOverride(BatchSubject $batchSubject, string $regNo, $rawOverride): array
+    {
+        $overridePct = ($rawOverride !== null && $rawOverride !== '')
+            ? min(100.0, max(0.0, floatval($rawOverride)))
+            : null;
+
+        if ($overridePct !== null) {
+            $attMark = $this->computeAttendanceMark($overridePct);
+
+            DB::table('subject_official_attendances')->updateOrInsert(
+                [
+                    'batch_subject_id' => $batchSubject->id,
+                    'reg_no' => $regNo
+                ],
+                [
+                    'subject_code' => $batchSubject->subject_code,
+                    'classroom_id' => $batchSubject->classroom_id,
+                    'override_percentage' => $overridePct,
+                    'override_mark' => $attMark,
+                    'final_percentage' => $overridePct,
+                    'final_mark' => $attMark,
+                    'updated_at' => now()
+                ]
+            );
+
+            return [$overridePct, $attMark];
+        }
+
+        $existing = DB::table('subject_official_attendances')
+            ->where('batch_subject_id', $batchSubject->id)
+            ->where('reg_no', $regNo)
+            ->first();
+
+        if ($existing) {
+            $restoredPct = $existing->teams_percentage !== null ? (float)$existing->teams_percentage : 0.0;
+            $restoredMark = $existing->teams_percentage !== null
+                ? ($existing->attendance_mark !== null ? (float)$existing->attendance_mark : $this->computeAttendanceMark($restoredPct))
+                : 0.0;
+
+            DB::table('subject_official_attendances')
+                ->where('id', $existing->id)
+                ->update([
+                    'override_percentage' => null,
+                    'override_mark' => null,
+                    'final_percentage' => $restoredPct,
+                    'final_mark' => $restoredMark,
+                    'updated_at' => now()
+                ]);
+
+            return [
+                $existing->teams_percentage !== null ? $restoredPct : null,
+                $existing->teams_percentage !== null ? $restoredMark : null
+            ];
+        }
+
+        return [null, null];
+    }
+
     /**
      * Save Attendance Override for Health & Physical Education
      */
@@ -923,39 +961,16 @@ class R26VirtualClassroomHealthPhysicalController extends Controller
 
         $batchSubject = BatchSubject::findOrFail($subjectId);
         $regNo = $request->input('reg_no');
-        $overrideVal = $request->input('override_percentage');
-        $overridePct = ($overrideVal !== null && $overrideVal !== '') ? floatval($overrideVal) : null;
-
-        $attMark = null;
-        if ($overridePct !== null) {
-            if ($overridePct >= 90) $attMark = 5.0;
-            elseif ($overridePct >= 80) $attMark = 4.0;
-            elseif ($overridePct >= 75) $attMark = 3.0;
-            elseif ($overridePct >= 70) $attMark = 2.0;
-            elseif ($overridePct >= 65) $attMark = 1.0;
-            else $attMark = 0.0;
-        }
-
-        DB::table('subject_official_attendances')->updateOrInsert(
-            [
-                'batch_subject_id' => $subjectId,
-                'reg_no' => $regNo
-            ],
-            [
-                'subject_code' => $batchSubject->subject_code,
-                'classroom_id' => $batchSubject->classroom_id,
-                'override_percentage' => $overridePct,
-                'override_mark' => $attMark,
-                'final_percentage' => $overridePct,
-                'final_mark' => $attMark,
-                'updated_at' => now()
-            ]
+        [$effectivePct, $attMark] = $this->persistAttendanceOverride(
+            $batchSubject,
+            $regNo,
+            $request->input('override_percentage')
         );
 
         return response()->json([
             'status' => 'SUCCESS',
             'message' => 'Attendance override updated successfully!',
-            'effective_pct' => $overridePct,
+            'effective_pct' => $effectivePct,
             'att_mark' => $attMark
         ]);
     }
@@ -974,38 +989,30 @@ class R26VirtualClassroomHealthPhysicalController extends Controller
 
             // Attendance Override
             if (array_key_exists('attendance_override_pct', $row)) {
-                $val = $row['attendance_override_pct'];
-                $overridePct = ($val !== null && $val !== '') ? floatval($val) : null;
-                $attMark = null;
-                if ($overridePct !== null) {
-                    if ($overridePct >= 90) $attMark = 5.0;
-                    elseif ($overridePct >= 80) $attMark = 4.0;
-                    elseif ($overridePct >= 75) $attMark = 3.0;
-                    elseif ($overridePct >= 70) $attMark = 2.0;
-                    elseif ($overridePct >= 65) $attMark = 1.0;
-                    else $attMark = 0.0;
-                }
+                $this->persistAttendanceOverride($batchSubject, $regNo, $row['attendance_override_pct']);
+            }
 
-                DB::table('subject_official_attendances')->updateOrInsert(
+            // Open Ended Experiment Mark (50M -> 10M)
+            if (array_key_exists('open_ended_50', $row)) {
+                $oeRaw = ($row['open_ended_50'] !== '' && $row['open_ended_50'] !== null)
+                    ? min(50, max(0, (int)round(floatval($row['open_ended_50']))))
+                    : 0;
+                R26OpenEndedEvaluation::updateOrCreate(
                     [
                         'batch_subject_id' => $subjectId,
                         'reg_no' => $regNo
                     ],
                     [
-                        'subject_code' => $batchSubject->subject_code,
-                        'classroom_id' => $batchSubject->classroom_id,
-                        'override_percentage' => $overridePct,
-                        'override_mark' => $attMark,
-                        'final_percentage' => $overridePct,
-                        'final_mark' => $attMark,
-                        'updated_at' => now()
+                        'project_title' => 'Health & Physical Open Ended Experiment',
+                        'total_score_50' => $oeRaw,
+                        'assessor_mobile_no' => Session::get('mobileNo')
                     ]
                 );
             }
 
             // ESE Mark if provided
             if (isset($row['total_ese']) && $row['total_ese'] !== '' && $row['total_ese'] !== null) {
-                $eseTotal = floatval($row['total_ese']);
+                $eseTotal = min(40, max(0, (int)round(floatval($row['total_ese']))));
                 R26HealthPhysicalEseMark::updateOrCreate(
                     [
                         'batch_subject_id' => $subjectId,

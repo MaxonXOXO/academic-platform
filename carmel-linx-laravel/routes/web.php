@@ -2543,12 +2543,15 @@ Route::middleware(['web'])->group(function () {
     Route::post('/admin/open-elective/notify-resubmit', [\App\Http\Controllers\OpenElectiveAdminController::class, 'notifyResubmit']);
     Route::get('/admin/open-elective/allocation-data', [\App\Http\Controllers\OpenElectiveAdminController::class, 'getAllocationData']);
     Route::post('/admin/open-elective/auto-allocate', [\App\Http\Controllers\OpenElectiveAdminController::class, 'autoAllocate']);
+    Route::post('/admin/open-elective/allot-unregistered', [\App\Http\Controllers\OpenElectiveAdminController::class, 'allotUnregisteredToLowEnrollment']);
     Route::post('/admin/open-elective/manual-override', [\App\Http\Controllers\OpenElectiveAdminController::class, 'manualOverride']);
     Route::post('/admin/open-elective/release-to-hods', [\App\Http\Controllers\OpenElectiveAdminController::class, 'releaseToHods']);
     Route::post('/admin/open-elective/reset-trial-data', [\App\Http\Controllers\OpenElectiveAdminController::class, 'resetTrialData']);
     Route::get('/admin/open-elective/export-roster/{courseId}', [\App\Http\Controllers\OpenElectiveAdminController::class, 'exportNominalRoll']);
     Route::get('/admin/open-elective/print-first-options', [\App\Http\Controllers\OpenElectiveAdminController::class, 'exportFirstOptionList']);
     Route::get('/admin/open-elective/print-allocation-analysis', [\App\Http\Controllers\OpenElectiveAdminController::class, 'exportAllocationAnalysis']);
+    Route::get('/open-elective/branch-allotment-pdf', [\App\Http\Controllers\OpenElectiveAdminController::class, 'exportBranchAllotmentPdf']);
+    Route::get('/open-elective/unregistered-students-pdf', [\App\Http\Controllers\OpenElectiveAdminController::class, 'exportUnregisteredStudentsPdf']);
 
     // 2. Student Mobile Registration & Preference Submission
     Route::get('/student/open-elective', [\App\Http\Controllers\OpenElectiveStudentController::class, 'index']);
@@ -2559,6 +2562,7 @@ Route::middleware(['web'])->group(function () {
     Route::get('/hod/open-elective', [\App\Http\Controllers\OpenElectiveHodController::class, 'index']);
     Route::post('/hod/open-elective/save-offering', [\App\Http\Controllers\OpenElectiveHodController::class, 'saveCourseOffering']);
     Route::post('/hod/open-elective/assign-faculty', [\App\Http\Controllers\OpenElectiveHodController::class, 'assignFaculty']);
+    Route::post('/hod/open-elective/internship-exemption', [\App\Http\Controllers\OpenElectiveHodController::class, 'saveInternshipExemptions']);
 });
 
 

@@ -3505,7 +3505,7 @@
                         else if (overrideVal >= 80) newAttMark = 4;
                         else if (overrideVal >= 75) newAttMark = 3;
                         else if (overrideVal >= 70) newAttMark = 2;
-                        else if (overrideVal >= 65) newAttMark = 1;
+                        else if (overrideVal >= 60) newAttMark = 1;
                     }
                     const attCell = document.getElementById('cie-cell-att-' + regNo);
                     if (attCell) attCell.innerText = newAttMark;

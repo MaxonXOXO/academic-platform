@@ -261,8 +261,8 @@ function handlePrintClose() {
       <th>80% – 89%</th>
       <th>75% – 79%</th>
       <th>70% – 74%</th>
-      <th>65% – 69%</th>
-      <th>&lt; 65%</th>
+      <th>60% – 69%</th>
+      <th>&lt; 60%</th>
     </tr>
   </thead>
   <tbody>

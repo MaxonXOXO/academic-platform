@@ -109,8 +109,8 @@ class R26EnglishEvaluation extends Model
      * 80% - 89.99% : 4 marks
      * 75% - 79.99% : 3 marks
      * 70% - 74.99% : 2 marks
-     * 65% - 69.99% : 1 mark
-     * < 65%   : 0 marks
+     * 60% - 69.99% : 1 mark
+     * < 60%   : 0 marks
      */
     public static function calculateAttendanceMarks($percentage)
     {
@@ -120,7 +120,7 @@ class R26EnglishEvaluation extends Model
         if ($pct >= 80.0) return 4.0;
         if ($pct >= 75.0) return 3.0;
         if ($pct >= 70.0) return 2.0;
-        if ($pct >= 65.0) return 1.0;
+        if ($pct >= 60.0) return 1.0;
         return 0.0;
     }
 

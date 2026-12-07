@@ -49,10 +49,10 @@
         <h2>Department of General Engineering (Aided & Self-Finance)</h2>
         <p>
             @if($type === 'lesson-plan') 30-HOUR PHYSICAL ACTIVITY SCHEDULE & LESSON PLAN
-            @elseif($type === 'activity-log' || $type === 'splitup') CONTINUOUS FITNESS & ACTIVITY SPLIT-UP MARKSHEET REPORT (50M & 25M CIE)
+            @elseif($type === 'activity-log' || $type === 'splitup') CONTINUOUS FITNESS & ACTIVITY SPLIT-UP MARKSHEET REPORT (50M & 30M CIE)
             @elseif($type === 'cia') CONTINUOUS INTERNAL ASSESSMENT (CIA) CONSOLIDATED REPORT (60 MARKS)
             @elseif($type === 'attendance') HEALTH & PHYSICAL EDUCATION ATTENDANCE REGISTER & STATUTORY MARKS (30 HOURS)
-            @elseif($type === 'fitness-tests') PHYSICAL FITNESS & SKILL DEMO TESTS (CA1 & CA2 MARKSHEET - 30M)
+            @elseif($type === 'fitness-tests') PHYSICAL FITNESS & SKILL DEMO TESTS (CA1 & CA2 → FINAL 15M)
             @elseif($type === 'consolidated') CONSOLIDATED CIA (60M) + ESE (40M) MARKSHEET REGISTER (100M)
             @elseif($type === 'attainment') DIRECT & INDIRECT CO-PO ATTAINMENT REPORT (REVISION 2026)
             @else CLASSROOM REPORT
@@ -104,7 +104,7 @@
                 <th>{{ $crit['title'] }}<br><span style="font-size: 9px; font-weight: normal;">({{ $crit['max_marks'] }}M)</span></th>
                 @endforeach
                 <th style="width: 70px;">Total<br><span style="font-size: 9px; font-weight: normal;">(50M)</span></th>
-                <th style="width: 80px; background-color: #bae6fd; color: #0284c7;">CIE Continuous<br><span style="font-size: 9px; font-weight: normal;">(25M)</span></th>
+                <th style="width: 80px; background-color: #bae6fd; color: #0284c7;">CIE Continuous<br><span style="font-size: 9px; font-weight: normal;">(30M)</span></th>
             </tr>
         </thead>
         <tbody>
@@ -112,7 +112,7 @@
             @php
                 $stEval = $activityEvals->get($s->reg_no, collect())->first();
                 $tot50 = $stEval ? floatval($stEval->total_score_50) : 0.0;
-                $cie25 = round(($tot50 / 50.0) * 25.0, 1);
+                $cie30 = (int)round(($tot50 / 50.0) * 30.0);
             @endphp
             <tr>
                 <td>{{ $idx + 1 }}</td>
@@ -120,10 +120,10 @@
                 <td class="text-left">{{ $s->name }}</td>
                 @foreach($evalScheme['day_work'] as $crit)
                 @php $k = $crit['key']; @endphp
-                <td>{{ $stEval ? ($stEval->$k ?? 0) : 0 }}</td>
+                <td>{{ $stEval ? (int)round(floatval($stEval->$k ?? 0)) : 0 }}</td>
                 @endforeach
-                <td class="bold">{{ number_format($tot50, 0) }}</td>
-                <td class="bold" style="background-color: #f0f9ff; color: #0284c7;">{{ number_format($cie25, 1) }}</td>
+                <td class="bold">{{ (int)round($tot50) }}</td>
+                <td class="bold" style="background-color: #f0f9ff; color: #0284c7;">{{ $cie30 }}</td>
             </tr>
             @endforeach
         </tbody>
@@ -138,7 +138,7 @@
                 <th class="text-left">Student Name</th>
                 <th>CA1 Fitness Test<br><span style="font-size: 9px; font-weight: normal;">(Max 15M)</span></th>
                 <th>CA2 Skill Demo<br><span style="font-size: 9px; font-weight: normal;">(Max 15M)</span></th>
-                <th style="background-color: #bae6fd; color: #0284c7;">Total Series Tests<br><span style="font-size: 9px; font-weight: normal;">(Max 30M)</span></th>
+                <th style="background-color: #bae6fd; color: #0284c7;">Final Series<br><span style="font-size: 9px; font-weight: normal;">(Max 15M)</span></th>
             </tr>
         </thead>
         <tbody>
@@ -147,9 +147,9 @@
                 <td>{{ $idx + 1 }}</td>
                 <td>{{ $res['reg_no'] }}</td>
                 <td class="text-left">{{ $res['name'] }}</td>
-                <td>{{ $res['ca1_conv'] }}</td>
-                <td>{{ $res['ca2_conv'] }}</td>
-                <td class="bold" style="background-color: #f0f9ff; color: #0284c7;">{{ $res['test_marks'] }}</td>
+                <td>{{ (int)round($res['ca1_conv']) }}</td>
+                <td>{{ (int)round($res['ca2_conv']) }}</td>
+                <td class="bold" style="background-color: #f0f9ff; color: #0284c7;">{{ (int)round($res['test_marks']) }}</td>
             </tr>
             @endforeach
         </tbody>
@@ -274,9 +274,10 @@
                 <th style="width: 30px;">#</th>
                 <th style="width: 90px;">Reg No</th>
                 <th class="text-left">Student Name</th>
-                <th>Class Attendance (5M)</th>
-                <th>Continuous Fitness & Activity (25M)</th>
-                <th>Fitness & Skill Tests CA1/CA2 (30M)</th>
+                <th>Attendance (5M)</th>
+                <th>Continuous Eval (30M)</th>
+                <th>Series Tests (15M)</th>
+                <th>Open Ended (10M)</th>
                 <th style="background-color: #bae6fd; color: #0284c7;">Total CIA Marks (60M)</th>
                 <th style="width: 80px;">Min Pass (24M)</th>
                 <th style="width: 80px;">CIA Status</th>
@@ -284,16 +285,17 @@
         </thead>
         <tbody>
             @foreach($studentResults as $idx => $res)
-            @php $isCiaPass = ($res['total_cie_marks'] >= 24.0); @endphp
+            @php $isCiaPass = ($res['total_cie_marks'] >= 24); @endphp
             <tr>
                 <td>{{ $idx + 1 }}</td>
                 <td>{{ $res['reg_no'] }}</td>
                 <td class="text-left">{{ $res['name'] }}</td>
-                <td>{{ $res['att_marks'] }}</td>
-                <td>{{ $res['activity_marks'] }}</td>
-                <td>{{ $res['test_marks'] }}</td>
-                <td class="bold" style="background-color: #f0f9ff; color: #0284c7;">{{ $res['total_cie_marks'] }}</td>
-                <td>24.0</td>
+                <td>{{ (int)round($res['att_marks']) }}</td>
+                <td>{{ (int)round($res['activity_marks']) }}</td>
+                <td>{{ (int)round($res['test_marks']) }}</td>
+                <td>{{ (int)round($res['open_ended_marks']) }}</td>
+                <td class="bold" style="background-color: #f0f9ff; color: #0284c7;">{{ (int)round($res['total_cie_marks']) }}</td>
+                <td>24</td>
                 <td class="{{ $isCiaPass ? 'badge-pass' : 'badge-fail' }}">
                     {{ $isCiaPass ? 'ELIGIBLE' : 'FAILED' }}
                 </td>
@@ -346,12 +348,13 @@
                 <th style="width: 90px;">Reg No</th>
                 <th class="text-left">Student Name</th>
                 <th>Att (5M)</th>
-                <th>Continuous (25M)</th>
-                <th>Tests (30M)</th>
-                <th>CIE (60M)</th>
+                <th>CE (30M)</th>
+                <th>Series (15M)</th>
+                <th>Open Ended (10M)</th>
+                <th>CIA (60M)</th>
                 <th>ESE (40M)</th>
                 <th>Grand Total (100M)</th>
-                <th>Status</th>
+                <th>Grade</th>
             </tr>
         </thead>
         <tbody>
@@ -360,14 +363,15 @@
                 <td>{{ $idx + 1 }}</td>
                 <td>{{ $res['reg_no'] }}</td>
                 <td class="text-left">{{ $res['name'] }}</td>
-                <td>{{ $res['att_marks'] }}</td>
-                <td>{{ $res['activity_marks'] }}</td>
-                <td>{{ $res['test_marks'] }}</td>
-                <td class="bold">{{ $res['total_cie_marks'] }}</td>
-                <td>{{ $res['total_ese'] }}</td>
-                <td class="bold">{{ $res['total_course_marks'] }}</td>
+                <td>{{ (int)round($res['att_marks']) }}</td>
+                <td>{{ (int)round($res['activity_marks']) }}</td>
+                <td>{{ (int)round($res['test_marks']) }}</td>
+                <td>{{ (int)round($res['open_ended_marks']) }}</td>
+                <td class="bold">{{ (int)round($res['total_cie_marks']) }}</td>
+                <td>{{ (int)round($res['total_ese']) }}</td>
+                <td class="bold">{{ (int)round($res['total_course_marks']) }}</td>
                 <td class="{{ $res['is_passed'] ? 'badge-pass' : 'badge-fail' }}">
-                    {{ $res['is_passed'] ? 'PASS' : 'FAIL' }}
+                    {{ $res['grade'] }}
                 </td>
             </tr>
             @endforeach

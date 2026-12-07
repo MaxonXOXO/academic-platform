@@ -304,13 +304,14 @@ class HodMobileController extends Controller
             // Load saved timetable JSON file for this classroom if available
             $dayTt = null;
             $dayMap = ['Monday' => 'Day 1', 'Tuesday' => 'Day 2', 'Wednesday' => 'Day 3', 'Thursday' => 'Day 4', 'Friday' => 'Day 5'];
-            // Revision 2021 Sem 3 and Sem 5 regular classes concluded on 6 October 2026.
-            // Semester exams commence 13 October onwards.
-            // Stop display of 2021 timetables; keep 2026 (Sem 1) timetable as usual.
+            // Revision 2021 (S3 & S5) classes concluded on 6 Oct 2026 (practical exams ongoing).
+            // Revision 2026 (S1) exams commenced from 26 Nov 2026; S4 & S6 start in Dec 2026.
             $isRev2021Sem = in_array((int)$sem, [3, 5]) ||
                 ($classroom && (str_contains($classroom->classroom_id, '2024') || str_contains($classroom->classroom_id, '2025')));
+            $isRev2026Sem1Stopped = (date('Y-m-d') >= '2026-11-26') && ((int)$sem === 1 || ($classroom && str_contains($classroom->classroom_id, '2026')));
+            $isExamStopped = $isRev2021Sem || $isRev2026Sem1Stopped;
 
-            if (!$isRev2021Sem && $classroom && !empty($classroom->classroom_id)) {
+            if (!$isExamStopped && $classroom && !empty($classroom->classroom_id)) {
                 $cIdClean = preg_replace('/[^a-zA-Z0-9_-]/', '', $classroom->classroom_id);
                 $ttFile = storage_path("app/timetables/{$cIdClean}.json");
                 if (file_exists($ttFile)) {
@@ -391,8 +392,8 @@ class HodMobileController extends Controller
                         $periodsData[$p] = [
                             'period'       => $p,
                             'time_slot'    => $periodTimings[$p],
-                            'subject_code' => $isRev2021Sem ? '—' : 'FREE',
-                            'subject_name' => $isRev2021Sem ? 'Classes Concluded (Exams 13 Oct)' : 'Free Period',
+                            'subject_code' => $isExamStopped ? '—' : 'FREE',
+                            'subject_name' => $isRev2026Sem1Stopped ? 'Classes Concluded (S1 Exams 26 Nov)' : ($isRev2021Sem ? 'Practical Exams (S3 & S5)' : 'Free Period'),
                             'staff_name'   => '—',
                             'topic'        => $isRev2021Sem ? 'Rev 2021 regular classes concluded on 06 Oct 2026' : 'No Class Scheduled',
                             'status'       => $isRev2021Sem ? 'Concluded' : 'Free',

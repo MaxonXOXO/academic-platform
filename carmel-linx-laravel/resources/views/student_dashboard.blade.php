@@ -347,7 +347,9 @@
             <div>
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-[11px] font-black uppercase tracking-wider">SEMESTER 6 REV 2021 &bull; OPEN ELECTIVE</span>
-                @if($oeRegDesk && $oeRegDesk->allottedCourse && !($oeSettingsDesk->is_released_to_hods ?? false))
+                @if($oeRegDesk && $oeRegDesk->is_internship_exempt)
+                  <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-black uppercase tracking-wider">INTERNSHIP EXEMPTED</span>
+                @elseif($oeRegDesk && $oeRegDesk->allottedCourse && !($oeSettingsDesk->is_released_to_hods ?? false))
                   <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-black uppercase tracking-wider">TRIAL ALLOTMENT ONLY (NOT FINAL)</span>
                 @elseif($oeRegDesk && $oeRegDesk->allottedCourse && ($oeSettingsDesk->is_released_to_hods ?? false))
                   <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-black uppercase tracking-wider">ALLOTMENT CONFIRMED</span>
@@ -356,7 +358,11 @@
                 @endif
               </div>
               <h3 class="font-black text-white text-base mt-1">Open Elective Course Registration</h3>
-              @if($oeRegDesk && $oeRegDesk->allottedCourse)
+              @if($oeRegDesk && $oeRegDesk->is_internship_exempt)
+                <p class="text-xs text-amber-300 font-bold mt-1">
+                  Exempted from Semester 6 Open Elective due to Industrial Internship.
+                </p>
+              @elseif($oeRegDesk && $oeRegDesk->allottedCourse)
                 @if(!($oeSettingsDesk->is_released_to_hods ?? false))
                   <div class="mt-2 p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 max-w-2xl">
                     <div class="text-xs font-black text-amber-300">

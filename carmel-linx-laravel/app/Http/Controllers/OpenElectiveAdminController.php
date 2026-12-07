@@ -53,12 +53,13 @@ class OpenElectiveAdminController extends Controller
             ->pluck('count', 'branch')
             ->toArray();
 
-        // Registration stats
-        $registeredCount = OeRegistration::count();
-        $allottedCount = OeRegistration::whereNotNull('allotted_course_id')->count();
-        $pendingCount = max(0, $totalS5Students - $registeredCount);
+        // Registration stats (exclude Internship-exempted students from active OE demand/pending counts)
+        $exemptCount = OeRegistration::where('is_internship_exempt', true)->count();
+        $registeredCount = OeRegistration::where('is_internship_exempt', false)->count();
+        $allottedCount = OeRegistration::where('is_internship_exempt', false)->whereNotNull('allotted_course_id')->count();
+        $pendingCount = max(0, $totalS5Students - $registeredCount - $exemptCount);
 
-        // Complete list of registrations with all 5 preferences & student info
+        // Complete list of active registrations with all 5 preferences & student info
         $registrations = OeRegistration::with([
             'option1Course',
             'option2Course',
@@ -67,7 +68,7 @@ class OpenElectiveAdminController extends Controller
             'option5Course',
             'allottedCourse',
             'student'
-        ])->orderBy('registered_at', 'ASC')->get();
+        ])->where('is_internship_exempt', false)->orderBy('registered_at', 'ASC')->get();
 
         $completed5Count = $registrations->filter(function ($r) {
             return $r->hasAllFiveOptions();
@@ -78,8 +79,8 @@ class OpenElectiveAdminController extends Controller
         $courseStats = [];
         $submittedHodsCount = 0;
         foreach ($courses as $c) {
-            $opt1Count = OeRegistration::where('option_1_course_id', $c->id)->count();
-            $allotted = OeRegistration::where('allotted_course_id', $c->id)->count();
+            $opt1Count = OeRegistration::where('is_internship_exempt', false)->where('option_1_course_id', $c->id)->count();
+            $allotted = OeRegistration::where('is_internship_exempt', false)->where('allotted_course_id', $c->id)->count();
             if ($c->is_hod_submitted) {
                 $submittedHodsCount++;
             }
@@ -352,7 +353,9 @@ class OpenElectiveAdminController extends Controller
 
         $courses = OeCourse::where('is_active', true)->orderBy('offering_branch')->get();
         $registrations = OeRegistration::with(['option1Course', 'option2Course', 'option3Course', 'option4Course', 'option5Course', 'allottedCourse'])
-            ->orderBy('registered_at', 'ASC')
+            ->orderBy('parent_branch', 'ASC')
+            ->orderBy('student_name', 'ASC')
+            ->orderBy('sbte_reg_no', 'ASC')
             ->get();
 
         $coursePools = [];
@@ -366,8 +369,14 @@ class OpenElectiveAdminController extends Controller
         }
 
         $unallotted = [];
+        $internshipExempt = [];
 
         foreach ($registrations as $reg) {
+            if ($reg->is_internship_exempt) {
+                $internshipExempt[] = $reg;
+                continue;
+            }
+
             // Option 1 pool
             if (isset($coursePools[$reg->option_1_course_id])) {
                 $coursePools[$reg->option_1_course_id]['opt1_applicants'][] = $reg;
@@ -412,11 +421,23 @@ class OpenElectiveAdminController extends Controller
                 $allottedCounts[$id] = 0;
             }
 
-            // Keep admin manual overrides if requested, else reset
+            // Keep admin manual overrides & unregistered allotments if requested, else reset active registered students only
             $preserveOverrides = $request->boolean('preserve_overrides', false);
 
+            // Always preserve admin_unregistered_allot rows so unregistered students placed in Rural/Web Tech aren't stranded
+            $preservedUnreg = OeRegistration::where('is_internship_exempt', false)
+                ->where('allocation_source', 'admin_unregistered_allot')
+                ->whereNotNull('allotted_course_id')
+                ->get();
+            foreach ($preservedUnreg as $pu) {
+                if (isset($allottedCounts[$pu->allotted_course_id])) {
+                    $allottedCounts[$pu->allotted_course_id]++;
+                }
+            }
+
             if ($preserveOverrides) {
-                $existingOverrides = OeRegistration::where('allocation_source', 'admin_override')
+                $existingOverrides = OeRegistration::where('is_internship_exempt', false)
+                    ->where('allocation_source', 'admin_override')
                     ->whereNotNull('allotted_course_id')
                     ->get();
 
@@ -426,24 +447,34 @@ class OpenElectiveAdminController extends Controller
                     }
                 }
 
-                // Reset only non-overrides
-                OeRegistration::where('allocation_source', '!=', 'admin_override')
-                    ->orWhereNull('allocation_source')
+                // Reset only non-overrides (never reset internship_exempt or admin_unregistered_allot)
+                OeRegistration::where('is_internship_exempt', false)
+                    ->where(function ($q) {
+                        $q->whereNotIn('allocation_source', ['admin_override', 'admin_unregistered_allot'])
+                          ->orWhereNull('allocation_source');
+                    })
                     ->update([
                         'allotted_course_id' => null,
                         'allocation_source' => null,
                         'status' => 'submitted',
                     ]);
             } else {
-                OeRegistration::query()->update([
-                    'allotted_course_id' => null,
-                    'allocation_source' => null,
-                    'status' => 'submitted',
-                ]);
+                OeRegistration::where('is_internship_exempt', false)
+                    ->where(function ($q) {
+                        $q->where('allocation_source', '!=', 'admin_unregistered_allot')
+                          ->orWhereNull('allocation_source');
+                    })
+                    ->update([
+                        'allotted_course_id' => null,
+                        'allocation_source' => null,
+                        'status' => 'submitted',
+                    ]);
             }
 
-            // Get unallotted students sorted by registered_at ASC (Strict FCFS timestamp)
-            $pendingStudents = OeRegistration::whereNull('allotted_course_id')
+            // Get unallotted active students sorted by registered_at ASC (Strict FCFS timestamp)
+            $pendingStudents = OeRegistration::where('is_internship_exempt', false)
+                ->whereNull('allotted_course_id')
+                ->whereNotNull('option_1_course_id')
                 ->orderBy('registered_at', 'ASC')
                 ->get();
 
@@ -545,6 +576,131 @@ class OpenElectiveAdminController extends Controller
     }
 
     /**
+     * Allot all remaining non-exempt unregistered S5 Approved students
+     * into Rural Technology (CE) and Fundamentals Of Web Technology (CT).
+     */
+    public function allotUnregisteredToLowEnrollment(Request $request)
+    {
+        if (!$this->checkAccess()) {
+            return response()->json(['status' => 'ERROR', 'message' => 'Unauthorized.'], 403);
+        }
+
+        $ruralCourse = OeCourse::where('is_active', true)
+            ->where(function ($q) {
+                $q->where('offering_branch', 'CE')
+                  ->orWhere('course_title', 'like', '%Rural Technology%');
+            })
+            ->first();
+
+        $webCourse = OeCourse::where('is_active', true)
+            ->where(function ($q) {
+                $q->where('offering_branch', 'CT')
+                  ->orWhere('course_title', 'like', '%Web Technology%');
+            })
+            ->first();
+
+        if (!$ruralCourse || !$webCourse) {
+            return response()->json([
+                'status' => 'ERROR',
+                'message' => 'Rural Technology (CE) or Fundamentals Of Web Technology (CT) course not found.'
+            ], 422);
+        }
+
+        $registeredAdmNos = OeRegistration::whereNotNull('student_adm_no')->pluck('student_adm_no')->all();
+        $unregisteredStudents = Student::where('semester', 5)
+            ->where('status', 'Approved')
+            ->whereNotIn('adm_no', $registeredAdmNos)
+            ->orderBy('branch', 'ASC')
+            ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, UPPER(name) ASC')
+            ->get();
+
+        if ($unregisteredStudents->isEmpty()) {
+            return response()->json([
+                'status' => 'SUCCESS',
+                'message' => 'No unregistered active students remain to allot.',
+                'allotted_rural' => 0,
+                'allotted_web' => 0,
+                'skipped_full' => 0,
+            ]);
+        }
+
+        $ruralCount = OeRegistration::where('is_internship_exempt', false)->where('allotted_course_id', $ruralCourse->id)->count();
+        $webCount = OeRegistration::where('is_internship_exempt', false)->where('allotted_course_id', $webCourse->id)->count();
+        $ruralCap = (int)($ruralCourse->max_capacity ?: 60);
+        $webCap = (int)($webCourse->max_capacity ?: 60);
+
+        $addedRural = 0;
+        $addedWeb = 0;
+        $skipped = 0;
+
+        DB::beginTransaction();
+        try {
+            foreach ($unregisteredStudents as $student) {
+                $branch = strtoupper(trim((string)$student->branch));
+                $targetCourse = null;
+
+                if ($branch === 'CE') {
+                    if ($webCount < $webCap) {
+                        $targetCourse = $webCourse;
+                    }
+                } elseif ($branch === 'CT') {
+                    if ($ruralCount < $ruralCap) {
+                        $targetCourse = $ruralCourse;
+                    }
+                } else {
+                    $ruralFree = $ruralCap - $ruralCount;
+                    $webFree = $webCap - $webCount;
+                    if ($ruralFree > 0 && $webFree > 0) {
+                        // Balance both low-enrollment classes
+                        $targetCourse = ($ruralCount <= $webCount) ? $ruralCourse : $webCourse;
+                    } elseif ($ruralFree > 0) {
+                        $targetCourse = $ruralCourse;
+                    } elseif ($webFree > 0) {
+                        $targetCourse = $webCourse;
+                    }
+                }
+
+                if (!$targetCourse) {
+                    $skipped++;
+                    continue;
+                }
+
+                OeRegistration::create([
+                    'student_adm_no' => $student->adm_no,
+                    'sbte_reg_no' => $student->sbte_reg_no ?: $student->reg_no,
+                    'student_name' => $student->name,
+                    'parent_branch' => $branch,
+                    'allotted_course_id' => $targetCourse->id,
+                    'allocation_source' => 'admin_unregistered_allot',
+                    'status' => 'allotted',
+                    'is_internship_exempt' => false,
+                ]);
+
+                if ($targetCourse->id === $ruralCourse->id) {
+                    $ruralCount++;
+                    $addedRural++;
+                } else {
+                    $webCount++;
+                    $addedWeb++;
+                }
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'status' => 'SUCCESS',
+                'message' => "Unregistered students allotted: {$addedRural} to Rural Technology (now {$ruralCount}/{$ruralCap}), {$addedWeb} to Web Technology (now {$webCount}/{$webCap})" . ($skipped > 0 ? ", {$skipped} skipped due to capacity." : '.'),
+                'allotted_rural' => $addedRural,
+                'allotted_web' => $addedWeb,
+                'skipped_full' => $skipped,
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            return response()->json(['status' => 'ERROR', 'message' => 'Failed to allot unregistered students: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
      * Final Approval & Handover to HODs.
      * Sets up Admission 2024 Open Elective Virtual Classrooms in class_management and batch_subjects.
      * Populates oe_virtual_classrooms with cross-department students.
@@ -555,7 +711,7 @@ class OpenElectiveAdminController extends Controller
             return response()->json(['status' => 'ERROR', 'message' => 'Unauthorized.'], 403);
         }
 
-        $allottedCount = OeRegistration::whereNotNull('allotted_course_id')->count();
+        $allottedCount = OeRegistration::where('is_internship_exempt', false)->whereNotNull('allotted_course_id')->count();
         if ($allottedCount === 0) {
             return response()->json([
                 'status' => 'ERROR',
@@ -626,8 +782,8 @@ class OpenElectiveAdminController extends Controller
                 ];
             }
 
-            // 2. Populate oe_virtual_classrooms with cross-department students
-            $allotted = OeRegistration::whereNotNull('allotted_course_id')->get();
+            // 2. Populate oe_virtual_classrooms with cross-department students (excluding internship-exempted)
+            $allotted = OeRegistration::where('is_internship_exempt', false)->whereNotNull('allotted_course_id')->get();
             $records = [];
 
             foreach ($allotted as $st) {
@@ -663,7 +819,7 @@ class OpenElectiveAdminController extends Controller
             $settings->released_by_staff_id = (string)Session::get('userId');
             $settings->save();
 
-            OeRegistration::whereNotNull('allotted_course_id')->update(['status' => 'finalized']);
+            OeRegistration::where('is_internship_exempt', false)->whereNotNull('allotted_course_id')->update(['status' => 'finalized']);
 
             // 4. Notify Allotted Students via Web Push
             $allottedStudentRegNos = $allotted->pluck('sbte_reg_no')->filter()->toArray();
@@ -762,6 +918,7 @@ class OpenElectiveAdminController extends Controller
 
         $students = OeVirtualClassroom::where('oe_course_id', $courseId)
             ->orderBy('parent_branch', 'ASC')
+            ->orderBy('student_name', 'ASC')
             ->orderBy('sbte_reg_no', 'ASC')
             ->get();
 
@@ -790,9 +947,12 @@ class OpenElectiveAdminController extends Controller
 
         $coursePools = [];
         foreach ($courses as $c) {
-            $applicants = OeRegistration::where('option_1_course_id', $c->id)
+            $applicants = OeRegistration::where('is_internship_exempt', false)
+                ->where('option_1_course_id', $c->id)
                 ->with(['student', 'option1Course', 'option2Course', 'option3Course', 'option4Course', 'option5Course'])
-                ->orderBy('registered_at', 'ASC')
+                ->orderBy('parent_branch', 'ASC')
+                ->orderBy('student_name', 'ASC')
+                ->orderBy('sbte_reg_no', 'ASC')
                 ->get();
 
             $coursePools[] = [
@@ -827,9 +987,11 @@ class OpenElectiveAdminController extends Controller
 
         $coursePools = [];
         foreach ($courses as $c) {
-            $students = OeRegistration::where('allotted_course_id', $c->id)
+            $students = OeRegistration::where('is_internship_exempt', false)
+                ->where('allotted_course_id', $c->id)
                 ->with(['option1Course', 'option2Course', 'allottedCourse'])
                 ->orderBy('parent_branch', 'ASC')
+                ->orderBy('student_name', 'ASC')
                 ->orderBy('sbte_reg_no', 'ASC')
                 ->get();
 
@@ -844,15 +1006,17 @@ class OpenElectiveAdminController extends Controller
 
         $unallottedStudents = collect();
         if (!$courseId) {
-            $unallottedStudents = OeRegistration::whereNull('allotted_course_id')
+            $unallottedStudents = OeRegistration::where('is_internship_exempt', false)
+                ->whereNull('allotted_course_id')
                 ->with(['option1Course', 'option2Course'])
                 ->orderBy('parent_branch', 'ASC')
+                ->orderBy('student_name', 'ASC')
                 ->orderBy('sbte_reg_no', 'ASC')
                 ->get();
         }
 
-        $totalRegistered = OeRegistration::count();
-        $totalAllotted = OeRegistration::whereNotNull('allotted_course_id')->count();
+        $totalRegistered = OeRegistration::where('is_internship_exempt', false)->count();
+        $totalAllotted = OeRegistration::where('is_internship_exempt', false)->whereNotNull('allotted_course_id')->count();
 
         return view('open_elective.allocation_analysis_print', compact(
             'coursePools',
@@ -862,5 +1026,317 @@ class OpenElectiveAdminController extends Controller
             'totalRegistered',
             'totalAllotted'
         ));
+    }
+
+    /**
+     * Export Branch-wise S6 Open Elective Allotment List as PDF.
+     * Accessible by Super_Admin, Principal, Admin, Chairman, HOD (own branch), and Class Tutors (supervised branch).
+     */
+    public function exportBranchAllotmentPdf(Request $request)
+    {
+        $userId = Session::get('userId');
+        $userRole = Session::get('userRole');
+
+        if (!$userId || !$userRole || $userRole === 'Student') {
+            return redirect('/')->with('error', 'Unauthorized access.');
+        }
+
+        $settings = OeSetting::getActiveSettings();
+        $requestedBranch = strtoupper(trim((string) $request->query('branch', '')));
+        $requestedClassroomId = trim((string) $request->query('classroom_id', ''));
+
+        $targetBranches = [];
+
+        if ($this->checkAccess()) {
+            // Super_Admin, Principal, Admin, Chairman
+            if ($requestedBranch && $requestedBranch !== 'ALL' && in_array($requestedBranch, self::ALL_BRANCHES, true)) {
+                $targetBranches = [$requestedBranch];
+            } elseif ($requestedClassroomId) {
+                $cls = ClassManagement::where('classroom_id', $requestedClassroomId)->first();
+                if ($cls && in_array(strtoupper($cls->branch), self::ALL_BRANCHES, true)) {
+                    $targetBranches = [strtoupper($cls->branch)];
+                }
+            }
+            if (empty($targetBranches)) {
+                $targetBranches = self::ALL_BRANCHES;
+            }
+        } elseif ($userRole === 'HOD') {
+            if (!$settings->is_released_to_hods) {
+                return redirect('/hod/open-elective')->with('error', 'Open Elective allotment has not been released to HODs yet.');
+            }
+            $hodBranch = strtoupper(trim((string) Session::get('userBranch', '')));
+            if (!in_array($hodBranch, self::ALL_BRANCHES, true)) {
+                return redirect('/')->with('error', 'Department branch not configured for your account.');
+            }
+            $targetBranches = [$hodBranch];
+        } else {
+            // Tutor / Staff access: must supervise at least one classroom
+            if (!$settings->is_released_to_hods) {
+                return redirect('/dashboard/tutor')->with('error', 'Open Elective allotment has not been released yet.');
+            }
+
+            $staffMobile = $userId;
+            $staff = \App\Models\StaffProfile::where('mobile_no', $userId)
+                ->orWhere('email', $userId)
+                ->orWhere('id', $userId)
+                ->first();
+            if ($staff && $staff->mobile_no) {
+                $staffMobile = $staff->mobile_no;
+            }
+            $cleanMobile = preg_replace('/[^0-9]/', '', (string) $staffMobile);
+
+            $supervisedClasses = ClassManagement::where(function ($q) use ($staffMobile, $cleanMobile) {
+                $q->where('tutor_mobile_no', $staffMobile)
+                    ->orWhere('mentor_mobile_no', $staffMobile);
+                if ($cleanMobile) {
+                    $q->orWhere('tutor_mobile_no', $cleanMobile)
+                        ->orWhere('mentor_mobile_no', $cleanMobile);
+                }
+            })->get();
+
+            if ($supervisedClasses->isEmpty()) {
+                return redirect('/')->with('error', 'Unauthorized. Only Class Tutors, HODs, Principal, or Super Admin can access this report.');
+            }
+
+            $resolvedBranch = null;
+            if ($requestedClassroomId) {
+                $matched = $supervisedClasses->firstWhere('classroom_id', $requestedClassroomId);
+                if ($matched && in_array(strtoupper($matched->branch), self::ALL_BRANCHES, true)) {
+                    $resolvedBranch = strtoupper($matched->branch);
+                }
+            }
+
+            if (!$resolvedBranch) {
+                // Prefer regular S5/S6 class over _OE virtual class
+                $preferred = $supervisedClasses->first(function ($c) {
+                    return in_array((int) $c->current_semester, [5, 6], true)
+                        && !str_ends_with((string) $c->classroom_id, '_OE');
+                }) ?: $supervisedClasses->first();
+
+                if ($preferred && in_array(strtoupper($preferred->branch), self::ALL_BRANCHES, true)) {
+                    $resolvedBranch = strtoupper($preferred->branch);
+                }
+            }
+
+            if (!$resolvedBranch) {
+                return redirect('/dashboard/tutor')->with('error', 'No valid engineering branch found for your supervised classroom.');
+            }
+
+            $targetBranches = [$resolvedBranch];
+        }
+
+        $branchReports = [];
+        foreach ($targetBranches as $branch) {
+            $registrations = OeRegistration::where('parent_branch', $branch)
+                ->where('is_internship_exempt', false)
+                ->whereNotNull('allotted_course_id')
+                ->with(['allottedCourse', 'option1Course', 'student'])
+                ->get()
+                ->sort(function ($a, $b) {
+                    $rollA = $a->student && is_numeric($a->student->roll_no) ? (int) $a->student->roll_no : PHP_INT_MAX;
+                    $rollB = $b->student && is_numeric($b->student->roll_no) ? (int) $b->student->roll_no : PHP_INT_MAX;
+                    if ($rollA !== $rollB) {
+                        return $rollA <=> $rollB;
+                    }
+                    $nameCmp = strcasecmp((string) $a->student_name, (string) $b->student_name);
+                    if ($nameCmp !== 0) {
+                        return $nameCmp;
+                    }
+                    return strcmp((string) $a->sbte_reg_no, (string) $b->sbte_reg_no);
+                })
+                ->values();
+
+            if ($registrations->isEmpty() && count($targetBranches) > 1) {
+                continue;
+            }
+
+            // Resolve regular S5/S6 Class Tutor for this branch
+            $tutorName = 'Not Assigned';
+            $branchClass = ClassManagement::where('branch', $branch)
+                ->whereIn('current_semester', [5, 6])
+                ->where('classroom_id', 'not like', '%_OE')
+                ->orderByRaw('CASE WHEN current_semester = 5 THEN 0 ELSE 1 END')
+                ->first();
+            if ($branchClass && !empty($branchClass->tutor_mobile_no)) {
+                $tutorProfile = \App\Models\StaffProfile::where('mobile_no', $branchClass->tutor_mobile_no)->first();
+                if ($tutorProfile && !empty($tutorProfile->name)) {
+                    $tutorName = $tutorProfile->name;
+                }
+            }
+
+            // Group summary by allotted course
+            $courseSummary = $registrations
+                ->filter(fn($r) => !empty($r->allotted_course_id) && $r->allottedCourse)
+                ->groupBy('allotted_course_id')
+                ->map(function ($group) {
+                    $course = $group->first()->allottedCourse;
+                    return [
+                        'course_id' => $course->id,
+                        'course_code' => $course->course_code,
+                        'course_title' => $course->course_title,
+                        'offering_branch' => $course->offering_branch,
+                        'faculty_name' => $course->faculty_name ?: 'Not Assigned',
+                        'count' => $group->count(),
+                    ];
+                })
+                ->sortBy('offering_branch')
+                ->values();
+
+            $allottedCount = $registrations->whereNotNull('allotted_course_id')->count();
+
+            $branchReports[] = [
+                'branch' => $branch,
+                'branch_full' => OeCourse::getBranchFullName($branch),
+                'tutor_name' => $tutorName,
+                'students' => $registrations,
+                'course_summary' => $courseSummary,
+                'total_students' => $registrations->count(),
+                'allotted_count' => $allottedCount,
+                'unallotted_count' => $registrations->count() - $allottedCount,
+            ];
+        }
+
+        $generatedAt = Carbon::now()->format('d-m-Y h:i A');
+        $isAllBranches = count($targetBranches) > 1;
+        $filename = $isAllBranches
+            ? 'S6_Open_Elective_All_Branches_Allotment_List.pdf'
+            : 'S6_Open_Elective_' . $targetBranches[0] . '_Branch_Allotment_List.pdf';
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('open_elective.branch_allotment_pdf', [
+            'branchReports' => $branchReports,
+            'settings' => $settings,
+            'generatedAt' => $generatedAt,
+            'isAllBranches' => $isAllBranches,
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->stream($filename);
+    }
+
+    /**
+     * Export Branch-wise S6 Open Elective Unregistered Students List as PDF.
+     * Accessible by Super_Admin, Principal, Admin, Chairman, and HOD (own branch).
+     */
+    public function exportUnregisteredStudentsPdf(Request $request)
+    {
+        $userId = Session::get('userId');
+        $userRole = Session::get('userRole');
+
+        if (!$userId || !$userRole || $userRole === 'Student') {
+            return redirect('/')->with('error', 'Unauthorized access.');
+        }
+
+        $settings = OeSetting::getActiveSettings();
+        $requestedBranch = strtoupper(trim((string) $request->query('branch', '')));
+        $targetBranches = [];
+
+        if ($this->checkAccess()) {
+            if ($requestedBranch && $requestedBranch !== 'ALL' && in_array($requestedBranch, self::ALL_BRANCHES, true)) {
+                $targetBranches = [$requestedBranch];
+            } else {
+                $targetBranches = self::ALL_BRANCHES;
+            }
+        } elseif ($userRole === 'HOD') {
+            $hodBranch = strtoupper(trim((string) Session::get('userBranch', '')));
+            if (!in_array($hodBranch, self::ALL_BRANCHES, true)) {
+                return redirect('/')->with('error', 'Department branch not configured for your account.');
+            }
+            $targetBranches = [$hodBranch];
+        } else {
+            return redirect('/')->with('error', 'Unauthorized. Only HODs, Principal, or Super Admin can access this report.');
+        }
+
+        $registeredAdmNos = OeRegistration::whereNotNull('student_adm_no')
+            ->pluck('student_adm_no')
+            ->all();
+
+        $branchReports = [];
+        $summaryRows = [];
+        $grandTotalS5 = 0;
+        $grandTotalRegistered = 0;
+        $grandTotalUnregistered = 0;
+
+        foreach ($targetBranches as $branch) {
+            $s5Students = Student::where('branch', $branch)
+                ->where('semester', 5)
+                ->where('status', 'Approved')
+                ->get();
+
+            $totalS5 = $s5Students->count();
+            $unregistered = $s5Students
+                ->reject(fn($s) => in_array($s->adm_no, $registeredAdmNos, true))
+                ->sort(function ($a, $b) {
+                    $rollA = is_numeric($a->roll_no) ? (int) $a->roll_no : PHP_INT_MAX;
+                    $rollB = is_numeric($b->roll_no) ? (int) $b->roll_no : PHP_INT_MAX;
+                    if ($rollA !== $rollB) {
+                        return $rollA <=> $rollB;
+                    }
+                    $nameCmp = strcasecmp((string) $a->name, (string) $b->name);
+                    if ($nameCmp !== 0) {
+                        return $nameCmp;
+                    }
+                    return strcmp((string) $a->reg_no, (string) $b->reg_no);
+                })
+                ->values();
+
+            $unregCount = $unregistered->count();
+            $regCount = max(0, $totalS5 - $unregCount);
+
+            $grandTotalS5 += $totalS5;
+            $grandTotalRegistered += $regCount;
+            $grandTotalUnregistered += $unregCount;
+
+            $tutorName = 'Not Assigned';
+            $branchClass = ClassManagement::where('branch', $branch)
+                ->whereIn('current_semester', [5, 6])
+                ->where('classroom_id', 'not like', '%_OE')
+                ->orderByRaw('CASE WHEN current_semester = 5 THEN 0 ELSE 1 END')
+                ->first();
+            if ($branchClass && !empty($branchClass->tutor_mobile_no)) {
+                $tutorProfile = \App\Models\StaffProfile::where('mobile_no', $branchClass->tutor_mobile_no)->first();
+                if ($tutorProfile && !empty($tutorProfile->name)) {
+                    $tutorName = $tutorProfile->name;
+                }
+            }
+
+            $summaryRows[] = [
+                'branch' => $branch,
+                'branch_full' => OeCourse::getBranchFullName($branch),
+                'total_s5' => $totalS5,
+                'registered_count' => $regCount,
+                'unregistered_count' => $unregCount,
+                'tutor_name' => $tutorName,
+            ];
+
+            if ($unregCount > 0 || count($targetBranches) === 1) {
+                $branchReports[] = [
+                    'branch' => $branch,
+                    'branch_full' => OeCourse::getBranchFullName($branch),
+                    'tutor_name' => $tutorName,
+                    'total_s5' => $totalS5,
+                    'registered_count' => $regCount,
+                    'unregistered_count' => $unregCount,
+                    'students' => $unregistered,
+                ];
+            }
+        }
+
+        $generatedAt = Carbon::now()->format('d-m-Y h:i A');
+        $isAllBranches = count($targetBranches) > 1;
+        $filename = $isAllBranches
+            ? 'S6_Open_Elective_All_Branches_Unregistered_Students.pdf'
+            : 'S6_Open_Elective_' . $targetBranches[0] . '_Unregistered_Students.pdf';
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('open_elective.branch_unregistered_pdf', [
+            'branchReports' => $branchReports,
+            'summaryRows' => $summaryRows,
+            'grandTotalS5' => $grandTotalS5,
+            'grandTotalRegistered' => $grandTotalRegistered,
+            'grandTotalUnregistered' => $grandTotalUnregistered,
+            'settings' => $settings,
+            'generatedAt' => $generatedAt,
+            'isAllBranches' => $isAllBranches,
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->stream($filename);
     }
 }

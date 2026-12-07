@@ -34,11 +34,21 @@
       </div>
     </div>
 
-    @if($course && $course->exists && $settings->is_released_to_hods)
-      <a href="/admin/open-elective/export-roster/{{ $course->id }}" target="_blank" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 no-underline transition-premium">
-        <span class="material-symbols-rounded text-base">print</span> Print Official Nominal Roll
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="/open-elective/unregistered-students-pdf?branch={{ $targetBranch }}" target="_blank" class="px-4 py-2.5 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 no-underline transition-premium shadow-md">
+        <span class="material-symbols-rounded text-base">person_off</span> {{ $targetBranch }} Unregistered (PDF)
       </a>
-    @endif
+      @if($settings->is_released_to_hods)
+        <a href="/open-elective/branch-allotment-pdf?branch={{ $targetBranch }}" target="_blank" class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 no-underline transition-premium shadow-md">
+          <span class="material-symbols-rounded text-base">picture_as_pdf</span> {{ $targetBranch }} Branch Allotment (PDF)
+        </a>
+      @endif
+      @if($course && $course->exists && $settings->is_released_to_hods)
+        <a href="/admin/open-elective/export-roster/{{ $course->id }}" target="_blank" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 no-underline transition-premium">
+          <span class="material-symbols-rounded text-base">print</span> Print Official Nominal Roll
+        </a>
+      @endif
+    </div>
   </header>
 
   <main class="max-w-6xl mx-auto space-y-6">
@@ -231,6 +241,95 @@
       </div>
     @endif
 
+    @php
+      $exemptCount = $branchStudents->where('is_internship_exempt', true)->count();
+      $unregBranchCount = $branchStudents->filter(fn($s) => !$s->oe_reg)->count();
+      $activeOeCount = $branchStudents->count() - $exemptCount;
+    @endphp
+    <div class="glass-card rounded-3xl overflow-hidden border border-slate-800/80 shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-800/80 bg-slate-900/40 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+            <span class="material-symbols-rounded text-amber-400">work_history</span>
+            {{ $targetBranch }} Branch Students — Internship Exemption (S6 OE)
+          </h3>
+          <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5">
+            Tick students joining Industrial Internship (registered or unregistered) to exclude them from the Final Open Elective list.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold">Total: {{ $branchStudents->count() }}</span>
+          <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold">Internship: {{ $exemptCount }}</span>
+          <span class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold">Unregistered: {{ $unregBranchCount }}</span>
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">Active OE: {{ $activeOeCount }}</span>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-b border-slate-800/60 bg-slate-950/40 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="text" id="internSearchInput" oninput="filterInternRows()" placeholder="Search name / reg no..." class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400">
+          <select id="internFilterSelect" onchange="filterInternRows()" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-amber-400">
+            <option value="all">All Students</option>
+            <option value="exempt">Internship Exempted Only</option>
+            <option value="unregistered">Unregistered Only</option>
+            <option value="active">Active Registered/Allotted</option>
+          </select>
+        </div>
+        <button type="button" id="btnSaveInternships" onclick="saveBranchInternships()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-black flex items-center gap-1.5 shadow-lg transition-all cursor-pointer">
+          <span class="material-symbols-rounded text-base">save</span>
+          Save {{ $targetBranch }} Internship List
+        </button>
+      </div>
+
+      <div class="overflow-x-auto max-h-[460px] overflow-y-auto">
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead class="sticky top-0 z-10 bg-slate-950 text-slate-400 font-bold uppercase text-[10px] tracking-wider border-b border-slate-800">
+            <tr>
+              <th class="px-4 py-3 text-center w-12">Intern</th>
+              <th class="px-3 py-3 w-12">#</th>
+              <th class="px-4 py-3">Reg No / Adm No</th>
+              <th class="px-4 py-3">Student Name</th>
+              <th class="px-4 py-3">Current OE Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/60">
+            @foreach($branchStudents as $idx => $st)
+              @php
+                $reg = $st->oe_reg;
+                $isExempt = $st->is_internship_exempt;
+                $rowType = $isExempt ? 'exempt' : (!$reg ? 'unregistered' : 'active');
+                $searchKey = strtolower(($st->name ?? '') . ' ' . ($st->sbte_reg_no ?? $st->reg_no ?? '') . ' ' . ($st->adm_no ?? ''));
+              @endphp
+              <tr class="intern-student-row hover:bg-slate-800/30 transition-colors {{ $isExempt ? 'bg-amber-950/20' : '' }}" data-type="{{ $rowType }}" data-search="{{ $searchKey }}">
+                <td class="px-4 py-2.5 text-center">
+                  <input type="checkbox" class="intern-checkbox w-4 h-4 accent-amber-500 cursor-pointer" value="{{ $st->adm_no }}" {{ $isExempt ? 'checked' : '' }}>
+                </td>
+                <td class="px-3 py-2.5 font-mono text-slate-500 text-xs">{{ $st->roll_no ?? ($idx + 1) }}</td>
+                <td class="px-4 py-2.5 font-mono text-xs text-cyan-300 font-bold">
+                  {{ $st->sbte_reg_no ?: $st->reg_no }}
+                  <span class="text-slate-500 font-normal ml-1">({{ $st->adm_no }})</span>
+                </td>
+                <td class="px-4 py-2.5 font-bold text-slate-100">{{ $st->name }}</td>
+                <td class="px-4 py-2.5">
+                  @if($isExempt)
+                    <span class="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-bold">INTERNSHIP EXEMPTED</span>
+                  @elseif($reg && $reg->allottedCourse)
+                    <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">
+                      Allotted: {{ $reg->allottedCourse->course_title }} ({{ $reg->allottedCourse->course_code }})
+                    </span>
+                  @elseif($reg)
+                    <span class="px-2 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold">Registered (Pending Allotment)</span>
+                  @else
+                    <span class="px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[11px] font-bold">Unregistered</span>
+                  @endif
+                </td>
+              </tr>
+            @endforeach
+          </tbody>
+        </table>
+      </div>
+    </div>
+
   </main>
 
   <script>
@@ -265,6 +364,51 @@
       } finally {
         btn.disabled = false;
         btn.innerHTML = '<span class="material-symbols-rounded text-lg">save</span> Save &amp; Submit Offering to Admin';
+      }
+    }
+
+    function filterInternRows() {
+      const q = (document.getElementById('internSearchInput')?.value || '').toLowerCase().trim();
+      const f = document.getElementById('internFilterSelect')?.value || 'all';
+      document.querySelectorAll('.intern-student-row').forEach(tr => {
+        const matchQ = !q || (tr.dataset.search || '').includes(q);
+        const matchF = f === 'all' || tr.dataset.type === f;
+        tr.style.display = (matchQ && matchF) ? '' : 'none';
+      });
+    }
+
+    async function saveBranchInternships() {
+      const btn = document.getElementById('btnSaveInternships');
+      const checked = Array.from(document.querySelectorAll('.intern-checkbox:checked')).map(cb => cb.value);
+      if (!confirm(`Save {{ $targetBranch }} Internship Exemption list (${checked.length} student(s) marked)?`)) return;
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="material-symbols-rounded text-base animate-spin">progress_activity</span> Saving...';
+      try {
+        const res = await fetch('/hod/open-elective/internship-exemption', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': csrfToken
+          },
+          body: JSON.stringify({
+            branch: '{{ $targetBranch }}',
+            exempt_adm_nos: checked
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.status === 'SUCCESS') {
+          alert(data.message);
+          window.location.reload();
+        } else {
+          alert(data.message || 'Failed to save internship exemptions.');
+        }
+      } catch (err) {
+        alert('Server communication error.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span class="material-symbols-rounded text-base">save</span> Save {{ $targetBranch }} Internship List';
       }
     }
   </script>

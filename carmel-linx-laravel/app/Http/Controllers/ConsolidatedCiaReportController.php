@@ -781,7 +781,7 @@ class ConsolidatedCiaReportController extends Controller
         elseif ($attPct >= 80) $att5 = 4.0;
         elseif ($attPct >= 75) $att5 = 3.0;
         elseif ($attPct >= 70) $att5 = 2.0;
-        elseif ($attPct >= 65) $att5 = 1.0;
+        elseif ($attPct >= 60) $att5 = 1.0;
 
         // 1. English (1001)
         if (str_contains($sCode, '1001') || str_contains($name, 'english')) {
@@ -834,7 +834,8 @@ class ConsolidatedCiaReportController extends Controller
             if ($exps->isNotEmpty() || $thEvals->isNotEmpty() || $prEvals->isNotEmpty() || $slMarksRows->isNotEmpty()) {
                 // Self-Learning (5M)
                 $isEl1041 = str_contains(strtoupper(str_replace([' ', '-'], '', $sCode)), '1041');
-                $baseMax = $isEl1041 ? 15.0 : 10.0;
+                $isChemSl = str_contains(strtoupper($sCode), '2003') || str_contains($name, 'chemistry');
+                $baseMax = ($isEl1041 || $isChemSl) ? 15.0 : 10.0;
                 $mSum = 0.0;
                 $hasSl = false;
                 foreach (['CO1', 'CO2', 'CO3', 'CO4'] as $coTag) {

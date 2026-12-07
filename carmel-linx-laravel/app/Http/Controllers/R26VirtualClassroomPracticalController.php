@@ -50,7 +50,7 @@ class R26VirtualClassroomPracticalController extends Controller
         if ($pct >= 80) return 4;
         if ($pct >= 75) return 3;
         if ($pct >= 70) return 2;
-        if ($pct >= 65) return 1;
+        if ($pct >= 60) return 1;
         return 0;
     }
 

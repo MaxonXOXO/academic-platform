@@ -1131,7 +1131,7 @@
                 <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800 text-xs text-slate-300 flex items-center justify-between flex-wrap gap-2 mb-3">
                     <div class="flex items-center gap-2">
                         <span class="material-symbols-rounded text-blue-400 text-sm">info</span>
-                        <span><strong>Attendance Slabs (5M):</strong> &ge;90%: 5 | 80–89.9%: 4 | 75–79.9%: 3 | 70–74.9%: 2 | 65–69.9%: 1 | &lt;65%: 0</span>
+                        <span><strong>Attendance Slabs (5M):</strong> &ge;90%: 5 | 80–89.9%: 4 | 75–79.9%: 3 | 70–74.9%: 2 | 60–69.9%: 1 | &lt;60%: 0</span>
                     </div>
                     <span class="text-emerald-400 font-semibold">⚡ Override field highlights <span class="text-amber-400 font-bold">Amber</span> when entered • Auto-saves immediately</span>
                 </div>
@@ -1856,7 +1856,7 @@
             if (p >= 80.0) return 4.0;
             if (p >= 75.0) return 3.0;
             if (p >= 70.0) return 2.0;
-            if (p >= 65.0) return 1.0;
+            if (p >= 60.0) return 1.0;
             return 0.0;
         }
 

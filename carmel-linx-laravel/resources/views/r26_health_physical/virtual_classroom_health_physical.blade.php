@@ -342,8 +342,8 @@
                                 <th class="border border-slate-800 p-2.5">Mode</th>
                                 <th class="border border-slate-800 p-2.5">Attendance</th>
                                 <th class="border border-slate-800 p-2.5">Continuous Evaluation (CE)</th>
-                                <th class="border border-slate-800 p-2.5">Series Test 1 (CA1)</th>
-                                <th class="border border-slate-800 p-2.5">Series Test 2 (CA2)</th>
+                                <th class="border border-slate-800 p-2.5">Series Tests (CA1 &amp; CA2)</th>
+                                <th class="border border-slate-800 p-2.5">Open Ended Experiment</th>
                                 <th class="border border-slate-800 p-2.5 bg-sky-950/40 text-sky-300">Total CIE</th>
                                 <th class="border border-slate-800 p-2.5">End Sem Exam (ESE)</th>
                                 <th class="border border-slate-800 p-2.5 bg-emerald-950/40 text-emerald-300 font-extrabold">Grand Total</th>
@@ -354,8 +354,8 @@
                                 <td class="border border-slate-800 p-2 font-semibold text-slate-400">Exam Mark</td>
                                 <td class="border border-slate-800 p-2 font-mono">-</td>
                                 <td class="border border-slate-800 p-2 font-mono font-bold text-amber-300">50 Marks</td>
-                                <td class="border border-slate-800 p-2 font-mono">40 Marks</td>
-                                <td class="border border-slate-800 p-2 font-mono">40 Marks</td>
+                                <td class="border border-slate-800 p-2 font-mono">40 + 40 Marks</td>
+                                <td class="border border-slate-800 p-2 font-mono font-bold text-teal-300">50 Marks</td>
                                 <td class="border border-slate-800 p-2 font-mono font-bold text-sky-400 bg-sky-950/20">-</td>
                                 <td class="border border-slate-800 p-2 font-mono font-bold text-slate-200">40 Marks</td>
                                 <td class="border border-slate-800 p-2 font-mono font-bold text-emerald-400 bg-emerald-950/20">-</td>
@@ -363,9 +363,9 @@
                             <tr class="text-white font-bold bg-slate-900/60">
                                 <td class="border border-slate-800 p-2 font-semibold text-slate-400">CIE Weightage</td>
                                 <td class="border border-slate-800 p-2 font-mono text-cyan-300">5 Marks</td>
-                                <td class="border border-slate-800 p-2 font-mono text-amber-300">25 Marks <span class="text-[10px] text-slate-400 block font-normal">(Scaled from 50M)</span></td>
-                                <td class="border border-slate-800 p-2 font-mono text-purple-300">15 Marks <span class="text-[10px] text-slate-400 block font-normal">(Conv / 15M Direct)</span></td>
-                                <td class="border border-slate-800 p-2 font-mono text-purple-300">15 Marks <span class="text-[10px] text-slate-400 block font-normal">(Converted to 15M)</span></td>
+                                <td class="border border-slate-800 p-2 font-mono text-amber-300">30 Marks <span class="text-[10px] text-slate-400 block font-normal">(Scaled from 50M)</span></td>
+                                <td class="border border-slate-800 p-2 font-mono text-purple-300">15 Marks <span class="text-[10px] text-slate-400 block font-normal">(15 + 15 &rarr; 15M)</span></td>
+                                <td class="border border-slate-800 p-2 font-mono text-teal-300">10 Marks <span class="text-[10px] text-slate-400 block font-normal">(Scaled from 50M)</span></td>
                                 <td class="border border-slate-800 p-2 font-mono font-extrabold text-sky-300 bg-sky-950/40 text-sm">60 Marks</td>
                                 <td class="border border-slate-800 p-2 font-mono text-slate-200">40 Marks</td>
                                 <td class="border border-slate-800 p-2 font-mono font-extrabold text-emerald-300 bg-emerald-950/40 text-sm">100 Marks</td>
@@ -650,6 +650,10 @@
                                     <span class="block text-xs font-black">TOTAL (50M)</span>
                                     <span class="text-[10px] text-sky-400 font-normal">Single Field Entry</span>
                                 </th>
+                                <th class="p-3 text-center bg-amber-950/50 text-amber-300 border-r border-slate-800 w-28">
+                                    <span class="block text-xs font-black">CONV (30M)</span>
+                                    <span class="text-[10px] text-amber-400 font-normal">Rounded CIE Mark</span>
+                                </th>
                                 @foreach($evalScheme['day_work'] as $crit)
                                 <th class="p-2.5 text-center text-xs" title="{{ $crit['title'] }}">
                                     <span>{{ $crit['title'] }}</span><br>
@@ -677,6 +681,12 @@
                                            placeholder="0"
                                            oninput="handleTotalInput('{{ $student->reg_no }}', this.value)"
                                            class="mark-entry-main w-24 h-11 text-center font-mono font-black text-lg text-sky-300 bg-slate-900 border-2 border-sky-500/50 rounded-xl focus:border-sky-400 focus:ring-2 focus:ring-sky-500/40 shadow-inner no-spinners">
+                                </td>
+
+                                <!-- Converted CE Mark out of 30 (Rounded Whole Number) -->
+                                @php $currentConv30 = (int)round(($currentTot / 50.0) * 30.0); @endphp
+                                <td class="p-3 text-center bg-amber-950/20 border-r border-slate-800 font-mono font-black text-lg text-amber-300" id="ce_conv30_tab_{{ $student->reg_no }}">
+                                    {{ $currentConv30 }}
                                 </td>
 
                                 <!-- Editable Sub-Criteria Inputs (Whole Integers, Record Book Prioritized) -->
@@ -728,7 +738,7 @@
                                 <span>Physical Fitness & Skill Tests (Series Test CA1 & CA2)</span>
                             </h3>
                             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                                CA1 (15M) + CA2 (15M) = 30M
+                                CA1 (15M) + CA2 (15M) &rarr; Final 15M
                             </span>
                         </div>
                         <p class="text-xs text-slate-400 mt-1">
@@ -798,7 +808,7 @@
                                 </th>
                                 <!-- Total Series Column -->
                                 <th rowspan="2" class="p-3 text-center bg-emerald-950/40 text-emerald-300 font-extrabold w-32">
-                                    TOTAL SERIES<br><span class="text-xs font-mono">(MAX 30M)</span>
+                                    FINAL SERIES<br><span class="text-xs font-mono">(MAX 15M)</span>
                                 </th>
                             </tr>
                             <tr class="bg-slate-950 text-slate-400 text-xs font-semibold">
@@ -837,7 +847,7 @@
                                 </td>
                                 <!-- CA1 Converted Mark (/15) -->
                                 <td class="p-2 text-center font-mono font-black text-sm text-purple-300 border-r border-slate-800 bg-purple-950/20" id="ca1_conv_{{ $st['reg_no'] }}">
-                                    {{ $st['ca1_absent'] ? 'ABS' : number_format($st['ca1_conv'], 1) }}
+                                    {{ $st['ca1_absent'] ? 'ABS' : (int)round($st['ca1_conv']) }}
                                 </td>
 
                                 <!-- CA2 Raw Score -->
@@ -857,13 +867,13 @@
                                            class="w-4 h-4 rounded bg-slate-900 border-slate-700 text-rose-500 focus:ring-rose-500 cursor-pointer">
                                 </td>
                                 <!-- CA2 Converted Mark (/15) -->
-                                <td class="p-2 text-center font-mono font-black text-sm text-sky-300 border-r border-slate-800 bg-sky-950/20" id="ca2_conv_{{ $st['reg_no'] }}">
-                                    {{ $st['ca2_absent'] ? 'ABS' : number_format($st['ca2_conv'], 1) }}
+                                <td class="p-2 text-center font-mono font-black text-sm text-sky-300 border-r border-slate-800 bg-purple-950/20" id="ca2_conv_{{ $st['reg_no'] }}">
+                                    {{ $st['ca2_absent'] ? 'ABS' : (int)round($st['ca2_conv']) }}
                                 </td>
 
-                                <!-- Total Series (30M) -->
+                                <!-- Final Series (15M) -->
                                 <td class="p-2 text-center font-mono font-black text-base text-emerald-300 bg-emerald-950/30" id="series_tot_{{ $st['reg_no'] }}">
-                                    {{ number_format($st['test_marks'], 1) }}
+                                    {{ (int)round($st['test_marks']) }}
                                 </td>
                             </tr>
                             @endforeach
@@ -894,7 +904,7 @@
                                 <span>Continuous Internal Evaluation (CIE) Register — 60 Marks</span>
                             </h3>
                             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">
-                                5M Att + 25M CE + 30M Series = 60M CIE
+                                5M Att + 30M CE + 15M Series + 10M Open Ended = 60M CIE
                             </span>
                         </div>
                         <p class="text-xs text-slate-400 mt-1">
@@ -930,7 +940,7 @@
                 <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 mb-4 flex items-center justify-between flex-wrap gap-2 text-xs">
                     <div class="flex items-center gap-2 text-slate-300">
                         <span class="material-symbols-rounded text-sky-400 text-base">info</span>
-                        <span><strong>Statutory Attendance Slabs (5M):</strong> &ge;90%: 5M | 80–89.9%: 4M | 75–79.9%: 3M | 70–74.9%: 2M | 65–69.9%: 1M | &lt;65%: 0M</span>
+                        <span><strong>Statutory Attendance Slabs (5M):</strong> &ge;90%: 5M | 80–89.9%: 4M | 75–79.9%: 3M | 70–74.9%: 2M | 60–69.9%: 1M | &lt;60%: 0M</span>
                     </div>
                     <span id="overrideModeIndicator" class="text-slate-400 font-semibold font-mono text-[11px] flex items-center gap-1">
                         <span class="material-symbols-rounded text-xs">lock</span> <span>Override inputs locked</span>
@@ -949,47 +959,51 @@
                                 <th colspan="3" class="p-2.5 text-center bg-cyan-950/40 text-cyan-300 border-r border-slate-800">
                                     ATTENDANCE (MAX 5M)
                                 </th>
-                                <!-- Main Title: Continuous Evaluation (25M) -->
-                                <th colspan="2" class="p-2.5 text-center bg-amber-950/40 text-amber-300 border-r border-slate-800">
-                                    CONTINUOUS EVAL (MAX 25M)
+                                <!-- Final CE (30M) -->
+                                <th rowspan="2" class="p-2.5 text-center bg-amber-950/40 text-amber-300 w-24 border-r border-slate-800">
+                                    FINAL CE<br><span class="text-[11px] font-mono">(MAX 30M)</span>
                                 </th>
-                                <!-- Main Title: Series Tests (30M) -->
-                                <th colspan="3" class="p-2.5 text-center bg-purple-950/40 text-purple-300 border-r border-slate-800">
-                                    SERIES TESTS (MAX 30M)
+                                <!-- Final Series (15M) -->
+                                <th rowspan="2" class="p-2.5 text-center bg-purple-950/40 text-purple-300 w-24 border-r border-slate-800">
+                                    FINAL SERIES<br><span class="text-[11px] font-mono">(MAX 15M)</span>
                                 </th>
-                                <!-- Total CIE (60M) -->
-                                <th rowspan="2" class="p-2.5 text-center bg-sky-950/60 text-sky-300 font-extrabold w-28 border-r border-slate-800">
-                                    TOTAL CIE<br><span class="text-[11px] font-mono">(MAX 60M)</span>
+                                <!-- Open Ended Experiment (50M -> 10M) -->
+                                <th colspan="2" class="p-2.5 text-center bg-teal-950/40 text-teal-300 border-r border-slate-800">
+                                    OPEN ENDED EXP (10M)
+                                </th>
+                                <!-- Total CIA (60M) -->
+                                <th rowspan="2" class="p-2.5 text-center bg-sky-950/60 text-sky-300 font-extrabold w-24 border-r border-slate-800">
+                                    TOTAL CIA<br><span class="text-[11px] font-mono">(MAX 60M)</span>
                                 </th>
                                 <!-- ESE (40M) -->
                                 <th rowspan="2" class="p-2.5 text-center bg-slate-900 text-slate-300 w-24 border-r border-slate-800">
                                     ESE<br><span class="text-[11px] font-mono">(MAX 40M)</span>
                                 </th>
-                                <!-- Grand Total (100M) -->
-                                <th rowspan="2" class="p-2.5 text-center bg-emerald-950/50 text-emerald-300 font-extrabold w-28 border-r border-slate-800">
-                                    GRAND TOTAL<br><span class="text-[11px] font-mono">(100M)</span>
+                                <!-- Final Grade -->
+                                <th rowspan="2" class="p-2.5 text-center bg-emerald-950/50 text-emerald-300 font-extrabold w-24">
+                                    FINAL GRADE
                                 </th>
-                                <!-- Status -->
-                                <th rowspan="2" class="p-2.5 text-center w-20">Status</th>
                             </tr>
                             <tr class="bg-slate-950 text-slate-400 text-[11px] font-semibold border-b border-slate-800">
                                 <!-- Attendance subheaders -->
-                                <th class="p-2 text-center w-24 border-r border-slate-800" title="Official TEAMS / Log Attendance Percentage">TEAMS %</th>
+                                <th class="p-2 text-center w-20 border-r border-slate-800" title="Official TEAMS / Log Attendance Percentage">TEAMS %</th>
                                 <th class="p-2 text-center w-28 border-r border-slate-800" title="Manual Override Percentage">Override %</th>
                                 <th class="p-2 text-center w-16 border-r border-slate-800 text-cyan-300 font-bold">Mark (5)</th>
-                                <!-- CE subheaders -->
-                                <th class="p-2 text-center w-20 border-r border-slate-800">Tot (50M)</th>
-                                <th class="p-2 text-center w-24 border-r border-slate-800 text-amber-300 font-bold">Conv (25M)</th>
-                                <!-- Series subheaders -->
-                                <th class="p-2 text-center w-20 border-r border-slate-800">CA1 (15M)</th>
-                                <th class="p-2 text-center w-20 border-r border-slate-800">CA2 (15M)</th>
-                                <th class="p-2 text-center w-24 border-r border-slate-800 text-purple-300 font-bold">Tot (30M)</th>
+                                <!-- Open Ended subheaders -->
+                                <th class="p-2 text-center w-24 border-r border-slate-800">Entry (50M)</th>
+                                <th class="p-2 text-center w-20 border-r border-slate-800 text-teal-300 font-bold">Conv (10M)</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-800">
                             @foreach($studentResults as $idx => $st)
                             @php
                                 $hasOverride = ($st['attendance_override_pct'] !== null && $st['attendance_override_pct'] !== '');
+                                $g = $st['grade'] ?? 'F';
+                                $gradeClass = match($g) {
+                                    'S', 'A', 'B', 'C', 'D', 'E' => 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30',
+                                    'AB' => 'bg-amber-500/20 text-amber-300 border border-amber-500/30',
+                                    default => 'bg-rose-500/20 text-rose-300 border border-rose-500/30',
+                                };
                             @endphp
                             <tr class="hover:bg-slate-900/60 transition cie-student-row" data-reg-no="{{ $st['reg_no'] }}">
                                 <td class="p-2.5 text-center text-slate-500 font-mono text-xs border-r border-slate-800">{{ $idx + 1 }}</td>
@@ -1029,58 +1043,53 @@
 
                                 <!-- 3. Attendance Mark (5) -->
                                 <td class="p-2 text-center font-mono font-black text-sm text-cyan-300 border-r border-slate-800 bg-cyan-950/20" id="att_mark_{{ $st['reg_no'] }}">
-                                    {{ number_format($st['att_marks'], 1) }}
+                                    {{ (int)round($st['att_marks']) }}
                                 </td>
 
-                                <!-- 4. CE Total (50M) -->
-                                <td class="p-2 text-center font-mono text-xs text-slate-300 border-r border-slate-800 bg-amber-950/10" id="ce_tot50_{{ $st['reg_no'] }}">
-                                    {{ $st['activity_total_50'] }}
+                                <!-- 4. Final CE (30M) -->
+                                <td class="p-2 text-center font-mono font-black text-sm text-amber-300 border-r border-slate-800 bg-amber-950/20" id="ce_conv30_{{ $st['reg_no'] }}">
+                                    {{ (int)round($st['activity_marks']) }}
                                 </td>
 
-                                <!-- 5. CE Converted (25M) -->
-                                <td class="p-2 text-center font-mono font-black text-sm text-amber-300 border-r border-slate-800 bg-amber-950/20" id="ce_conv25_{{ $st['reg_no'] }}">
-                                    {{ number_format($st['activity_marks'], 1) }}
-                                </td>
-
-                                <!-- 6. CA1 (15M) -->
-                                <td class="p-2 text-center font-mono text-xs text-purple-300 border-r border-slate-800 bg-purple-950/10" id="cie_ca1_{{ $st['reg_no'] }}">
-                                    {{ $st['ca1_absent'] ? 'ABS' : number_format($st['ca1_conv'], 1) }}
-                                </td>
-
-                                <!-- 7. CA2 (15M) -->
-                                <td class="p-2 text-center font-mono text-xs text-sky-300 border-r border-slate-800 bg-purple-950/10" id="cie_ca2_{{ $st['reg_no'] }}">
-                                    {{ $st['ca2_absent'] ? 'ABS' : number_format($st['ca2_conv'], 1) }}
-                                </td>
-
-                                <!-- 8. Series Total (30M) -->
+                                <!-- 5. Final Series (15M) -->
                                 <td class="p-2 text-center font-mono font-black text-sm text-purple-300 border-r border-slate-800 bg-purple-950/20" id="cie_seriestot_{{ $st['reg_no'] }}">
-                                    {{ number_format($st['test_marks'], 1) }}
+                                    {{ (int)round($st['test_marks']) }}
                                 </td>
 
-                                <!-- 9. Total CIE (60M) -->
-                                <td class="p-2 text-center font-mono font-black text-base text-sky-300 border-r border-slate-800 bg-sky-950/30" id="cie_total60_{{ $st['reg_no'] }}">
-                                    {{ number_format($st['total_cie_marks'], 1) }}
-                                </td>
-
-                                <!-- 10. ESE Mark (40M) -->
-                                <td class="p-2 text-center border-r border-slate-800">
-                                    <input type="number" step="0.5" min="0" max="40"
-                                           id="ese_{{ $st['reg_no'] }}"
-                                           value="{{ $st['total_ese'] > 0 ? $st['total_ese'] : '' }}"
+                                <!-- 6. Open Ended Experiment Entry (50M) -->
+                                <td class="p-2 text-center border-r border-slate-800 bg-teal-950/10">
+                                    <input type="number" step="1" min="0" max="50"
+                                           id="open_ended_50_{{ $st['reg_no'] }}"
+                                           value="{{ $st['open_ended_50'] > 0 ? $st['open_ended_50'] : '' }}"
                                            placeholder="0"
-                                           oninput="calcCieRow('{{ $st['reg_no'] }}')"
+                                           oninput="calcCieRow('{{ $st['reg_no'] }}'); queueCieRegisterAutoSave();"
+                                           class="mark-entry-sub w-16 h-8 text-center font-mono font-bold text-xs text-teal-200 bg-slate-900 border border-teal-500/40 rounded-lg focus:border-teal-400 no-spinners">
+                                </td>
+
+                                <!-- 7. Open Ended Converted (10M) -->
+                                <td class="p-2 text-center font-mono font-black text-sm text-teal-300 border-r border-slate-800 bg-teal-950/20" id="open_ended_conv10_{{ $st['reg_no'] }}">
+                                    {{ (int)round($st['open_ended_marks']) }}
+                                </td>
+
+                                <!-- 8. Total CIA (60M) -->
+                                <td class="p-2 text-center font-mono font-black text-base text-sky-300 border-r border-slate-800 bg-sky-950/30" id="cie_total60_{{ $st['reg_no'] }}">
+                                    {{ (int)round($st['total_cie_marks']) }}
+                                </td>
+
+                                <!-- 9. ESE Mark (40M) -->
+                                <td class="p-2 text-center border-r border-slate-800">
+                                    <input type="number" step="1" min="0" max="40"
+                                           id="ese_{{ $st['reg_no'] }}"
+                                           value="{{ $st['total_ese'] > 0 ? (int)round($st['total_ese']) : '' }}"
+                                           placeholder="0"
+                                           oninput="calcCieRow('{{ $st['reg_no'] }}'); queueCieRegisterAutoSave();"
                                            class="mark-entry-sub w-16 h-8 text-center font-mono font-bold text-xs bg-slate-900 border border-slate-700 rounded-lg focus:border-emerald-400 no-spinners">
                                 </td>
 
-                                <!-- 11. Grand Total (100M) -->
-                                <td class="p-2 text-center font-mono font-black text-base text-emerald-300 border-r border-slate-800 bg-emerald-950/20" id="grand_total_{{ $st['reg_no'] }}">
-                                    {{ number_format($st['total_course_marks'], 1) }}
-                                </td>
-
-                                <!-- 12. Status -->
-                                <td class="p-2 text-center" id="pass_status_{{ $st['reg_no'] }}">
-                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $st['is_passed'] ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30' }}">
-                                        {{ $st['is_passed'] ? 'PASS' : 'FAIL' }}
+                                <!-- 10. Final Grade -->
+                                <td class="p-2 text-center bg-emerald-950/10" id="final_grade_{{ $st['reg_no'] }}" title="Grand Total: {{ (int)round($st['total_course_marks']) }}/100">
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-black {{ $gradeClass }}">
+                                        {{ $g }}
                                     </span>
                                 </td>
                             </tr>
@@ -1280,12 +1289,12 @@
 
                 @php
                     $hpReportItems = [
-                        ['slug' => 'cia',           'icon' => 'fact_check',           'title' => 'CIA Register (Internal Mark Consolidated — 60M)',        'sub' => 'Attendance (5M), Continuous Evaluation (25M), Series Tests CA1 & CA2 (30M), Total CIA (60M)'],
-                        ['slug' => 'consolidated',  'icon' => 'workspace_premium',    'title' => 'Consolidated Marks Report (CIA 60M + ESE 40M = 100M)',   'sub' => 'Official final marksheet with CIE (60M), ESE (40M), grand total (100M), and PASS/FAIL status'],
+                        ['slug' => 'cia',           'icon' => 'fact_check',           'title' => 'CIA Register (Internal Mark Consolidated — 60M)',        'sub' => 'Attendance (5M), Continuous Evaluation (30M), Series Tests (15M), Open Ended (10M), Total CIA (60M)'],
+                        ['slug' => 'consolidated',  'icon' => 'workspace_premium',    'title' => 'Consolidated Marks Report (CIA 60M + ESE 40M = 100M)',   'sub' => 'Official final marksheet with CIE (60M), ESE (40M), grand total (100M), and Final Grade'],
                         ['slug' => 'attendance',    'icon' => 'how_to_reg',           'title' => 'Attendance Percentage & Statutory Marks Report (5M)',    'sub' => 'Total sessions (30 Hrs), attended sessions, attendance %, statutory CIE marks (5M), and eligibility'],
                         ['slug' => 'lesson-plan',   'icon' => 'calendar_month',       'title' => 'Course Log & 30-Hour Physical Activity Schedule',        'sub' => 'Session-wise proposed/actual dates, topics, physical drills, CO tags, and status'],
-                        ['slug' => 'activity-log',  'icon' => 'assignment_turned_in', 'title' => 'Continuous Fitness Split-Up Marksheet (50M → 25M)',       'sub' => 'Criteria c1–c5 breakdown, Record Book marks, total score out of 50, and converted mark (25M)'],
-                        ['slug' => 'fitness-tests', 'icon' => 'edit_note',            'title' => 'Physical Fitness & Skill Tests (CA1 & CA2: 30M)',        'sub' => 'CA1 Fitness Test (15M) and CA2 Skill Demo (15M) marks totaling 30 Marks'],
+                        ['slug' => 'activity-log',  'icon' => 'assignment_turned_in', 'title' => 'Continuous Fitness Split-Up Marksheet (50M → 30M)',       'sub' => 'Criteria c1–c5 breakdown, Record Book marks, total score out of 50, and converted mark (30M)'],
+                        ['slug' => 'fitness-tests', 'icon' => 'edit_note',            'title' => 'Physical Fitness & Skill Tests (CA1 & CA2 → 15M)',       'sub' => 'CA1 (15M) and CA2 (15M) averaged to Final Series (15 Marks)'],
                         ['slug' => 'attainment',    'icon' => 'analytics',            'title' => 'CO & PO Attainment Report (Revision 2026 Model)',       'sub' => 'Outcome matrix CO1–CO4, Direct Attainment (80%) + Course Exit Survey Indirect Attainment (20%)'],
                     ];
                 @endphp
@@ -1633,12 +1642,12 @@
         }
 
         function syncToCieRegister(regNo, total50) {
-            const ceTotEl = document.getElementById(`ce_tot50_${regNo}`);
-            const ceConvEl = document.getElementById(`ce_conv25_${regNo}`);
-            const conv25 = Math.round(((total50 / 50.0) * 25.0) * 10) / 10;
+            const conv30 = Math.round((total50 / 50.0) * 30.0);
+            const ceTabConvEl = document.getElementById(`ce_conv30_tab_${regNo}`);
+            const ceConvEl = document.getElementById(`ce_conv30_${regNo}`);
 
-            if (ceTotEl) ceTotEl.innerText = total50;
-            if (ceConvEl) ceConvEl.innerText = conv25.toFixed(1);
+            if (ceTabConvEl) ceTabConvEl.innerText = conv30;
+            if (ceConvEl) ceConvEl.innerText = conv30;
 
             calcCieRow(regNo);
         }
@@ -1750,44 +1759,40 @@
             const ca1Abs = document.getElementById(`ca1_abs_${regNo}`)?.checked;
             const ca1ConvEl = document.getElementById(`ca1_conv_${regNo}`);
 
-            let ca1Conv = 0.0;
+            let ca1ConvExact = 0.0;
             if (ca1Abs) {
                 if (ca1ConvEl) ca1ConvEl.innerText = 'ABS';
             } else {
                 let ca1Raw = parseFloat(ca1Inp?.value || 0);
                 if (currentSeries1Mode === 'direct_15') {
-                    ca1Conv = Math.min(15.0, Math.max(0, ca1Raw));
+                    ca1ConvExact = Math.min(15.0, Math.max(0, ca1Raw));
                 } else {
-                    ca1Conv = Math.round(((Math.min(40.0, Math.max(0, ca1Raw)) / 40.0) * 15.0) * 10) / 10;
+                    ca1ConvExact = (Math.min(40.0, Math.max(0, ca1Raw)) / 40.0) * 15.0;
                 }
-                if (ca1ConvEl) ca1ConvEl.innerText = ca1Conv.toFixed(1);
+                if (ca1ConvEl) ca1ConvEl.innerText = Math.round(ca1ConvExact);
             }
 
             const ca2Inp = document.getElementById(`ca2_raw_${regNo}`);
             const ca2Abs = document.getElementById(`ca2_abs_${regNo}`)?.checked;
             const ca2ConvEl = document.getElementById(`ca2_conv_${regNo}`);
 
-            let ca2Conv = 0.0;
+            let ca2ConvExact = 0.0;
             if (ca2Abs) {
                 if (ca2ConvEl) ca2ConvEl.innerText = 'ABS';
             } else {
                 let ca2Raw = parseFloat(ca2Inp?.value || 0);
-                ca2Conv = Math.round(((Math.min(40.0, Math.max(0, ca2Raw)) / 40.0) * 15.0) * 10) / 10;
-                if (ca2ConvEl) ca2ConvEl.innerText = ca2Conv.toFixed(1);
+                ca2ConvExact = (Math.min(40.0, Math.max(0, ca2Raw)) / 40.0) * 15.0;
+                if (ca2ConvEl) ca2ConvEl.innerText = Math.round(ca2ConvExact);
             }
 
-            const seriesTot = Math.round((ca1Conv + ca2Conv) * 10) / 10;
+            // Final Series (15M): CA1 (15M) + CA2 (15M) averaged to 15M, rounded off
+            const seriesFinal = Math.round((ca1ConvExact + ca2ConvExact) / 2.0);
             const totEl = document.getElementById(`series_tot_${regNo}`);
-            if (totEl) totEl.innerText = seriesTot.toFixed(1);
+            if (totEl) totEl.innerText = seriesFinal;
 
             // Sync into CIE Register
-            const cieCa1 = document.getElementById(`cie_ca1_${regNo}`);
-            const cieCa2 = document.getElementById(`cie_ca2_${regNo}`);
             const cieSerTot = document.getElementById(`cie_seriestot_${regNo}`);
-
-            if (cieCa1) cieCa1.innerText = ca1Abs ? 'ABS' : ca1Conv.toFixed(1);
-            if (cieCa2) cieCa2.innerText = ca2Abs ? 'ABS' : ca2Conv.toFixed(1);
-            if (cieSerTot) cieSerTot.innerText = seriesTot.toFixed(1);
+            if (cieSerTot) cieSerTot.innerText = seriesFinal;
 
             calcCieRow(regNo);
         }
@@ -1966,12 +1971,12 @@
             if (pct >= 80) return 4.0;
             if (pct >= 75) return 3.0;
             if (pct >= 70) return 2.0;
-            if (pct >= 65) return 1.0;
+            if (pct >= 60) return 1.0;
             return 0.0;
         }
 
         function calcCieRow(regNo) {
-            // 1. Attendance
+            // 1. Attendance (5M)
             const overrideInp = document.getElementById(`att_override_${regNo}`);
             let effectivePct = null;
             if (overrideInp && overrideInp.value.trim() !== '') {
@@ -1980,74 +1985,125 @@
                 effectivePct = parseFloat(overrideInp.placeholder);
             }
 
-            const attMark = calcAttendanceMark(effectivePct);
+            const attMark = Math.round(calcAttendanceMark(effectivePct));
             const attMarkEl = document.getElementById(`att_mark_${regNo}`);
-            if (attMarkEl) attMarkEl.innerText = attMark.toFixed(1);
+            if (attMarkEl) attMarkEl.innerText = attMark;
 
-            // 2. CE
-            const ceConvEl = document.getElementById(`ce_conv25_${regNo}`);
-            const ceConv = parseFloat(ceConvEl?.innerText || 0);
+            // 2. Final CE (30M)
+            const ceConvEl = document.getElementById(`ce_conv30_${regNo}`);
+            const ceConv = Math.round(parseFloat(ceConvEl?.innerText || 0));
 
-            // 3. Series Tests
+            // 3. Final Series (15M)
             const serTotEl = document.getElementById(`cie_seriestot_${regNo}`);
-            const serTot = parseFloat(serTotEl?.innerText || 0);
+            const serTot = Math.round(parseFloat(serTotEl?.innerText || 0));
 
-            // 4. Total CIE (60M)
-            const cieTot = Math.min(60.0, Math.round((attMark + ceConv + serTot) * 10) / 10);
+            // 4. Open Ended Experiment (50M -> 10M)
+            const oeInp = document.getElementById(`open_ended_50_${regNo}`);
+            let oeRaw = oeInp && oeInp.value !== '' ? Math.round(parseFloat(oeInp.value) || 0) : 0;
+            if (oeRaw > 50) { oeRaw = 50; if (oeInp) oeInp.value = 50; }
+            if (oeRaw < 0) { oeRaw = 0; if (oeInp) oeInp.value = 0; }
+            const oeConv10 = Math.round((oeRaw / 50.0) * 10.0);
+            const oeConvEl = document.getElementById(`open_ended_conv10_${regNo}`);
+            if (oeConvEl) oeConvEl.innerText = oeConv10;
+
+            // 5. Total CIA (60M = 5 + 30 + 15 + 10)
+            const cieTot = Math.min(60, Math.round(attMark + ceConv + serTot + oeConv10));
             const cieTotEl = document.getElementById(`cie_total60_${regNo}`);
-            if (cieTotEl) cieTotEl.innerText = cieTot.toFixed(1);
+            if (cieTotEl) cieTotEl.innerText = cieTot;
 
-            // 5. ESE (40M)
+            // 6. ESE (40M)
             const eseInp = document.getElementById(`ese_${regNo}`);
-            const eseVal = parseFloat(eseInp?.value || 0);
+            let eseVal = eseInp && eseInp.value !== '' ? Math.round(parseFloat(eseInp.value) || 0) : 0;
+            if (eseVal > 40) { eseVal = 40; if (eseInp) eseInp.value = 40; }
+            if (eseVal < 0) { eseVal = 0; if (eseInp) eseInp.value = 0; }
 
-            // 6. Grand Total (100M)
-            const grandTot = Math.round((cieTot + eseVal) * 10) / 10;
-            const grandTotEl = document.getElementById(`grand_total_${regNo}`);
-            if (grandTotEl) grandTotEl.innerText = grandTot.toFixed(1);
+            // 7. Grand Total (100M) & Final Grade
+            const grandTot = Math.round(cieTot + eseVal);
+            let grade = 'F';
+            if (cieTot < 24 || (eseVal > 0 && eseVal < 16)) {
+                grade = 'F';
+            } else if (grandTot >= 90) {
+                grade = 'S';
+            } else if (grandTot >= 80) {
+                grade = 'A';
+            } else if (grandTot >= 70) {
+                grade = 'B';
+            } else if (grandTot >= 60) {
+                grade = 'C';
+            } else if (grandTot >= 50) {
+                grade = 'D';
+            } else if (grandTot >= 40) {
+                grade = 'E';
+            }
 
-            // 7. Pass Status
-            const isPassed = (eseVal >= 16.0 && cieTot >= 24.0 && grandTot >= 40.0);
-            const statusEl = document.getElementById(`pass_status_${regNo}`);
-            if (statusEl) {
-                statusEl.innerHTML = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isPassed ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}">${isPassed ? 'PASS' : 'FAIL'}</span>`;
+            const gradeClass = ['S', 'A', 'B', 'C', 'D', 'E'].includes(grade)
+                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                : 'bg-rose-500/20 text-rose-300 border border-rose-500/30';
+
+            const gradeEl = document.getElementById(`final_grade_${regNo}`);
+            if (gradeEl) {
+                gradeEl.title = `Grand Total: ${grandTot}/100`;
+                gradeEl.innerHTML = `<span class="px-2.5 py-0.5 rounded-full text-xs font-black ${gradeClass}">${grade}</span>`;
             }
         }
 
-        async function saveCieRegisterManual() {
+        let cieSaveTimer = null;
+        function queueCieRegisterAutoSave() {
+            setGlobalSaveStatus('Saving CIE register...', true);
+            if (cieSaveTimer) clearTimeout(cieSaveTimer);
+            cieSaveTimer = setTimeout(() => saveCieRegister(true), 800);
+        }
+
+        async function saveCieRegister(isSilent = false) {
             setGlobalSaveStatus('Saving CIE register...', true);
             const rows = [];
             document.querySelectorAll('.cie-student-row').forEach(tr => {
                 const regNo = tr.dataset.regNo;
                 const overrideInp = document.getElementById(`att_override_${regNo}`);
+                const oeInp = document.getElementById(`open_ended_50_${regNo}`);
                 const eseInp = document.getElementById(`ese_${regNo}`);
 
                 rows.push({
                     reg_no: regNo,
                     attendance_override_pct: overrideInp ? overrideInp.value.trim() : null,
-                    total_ese: eseInp && eseInp.value !== '' ? parseFloat(eseInp.value) : 0
+                    open_ended_50: oeInp && oeInp.value !== '' ? Math.round(parseFloat(oeInp.value)) : 0,
+                    total_ese: eseInp && eseInp.value !== '' ? Math.round(parseFloat(eseInp.value)) : 0
                 });
             });
 
             try {
                 const res = await fetch(`/api/r26/classroom/health-physical/${subjectId}/cie-register/save`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
                     body: JSON.stringify({ rows: rows })
                 });
-                const data = await res.json();
-                if (data.status === 'SUCCESS') {
+                const rawText = await res.text();
+                let data;
+                try {
+                    data = JSON.parse(rawText);
+                } catch (_) {
+                    throw new Error(`Server returned HTTP ${res.status}. Please refresh or check logs.`);
+                }
+                if (res.ok && data.status === 'SUCCESS') {
                     const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
                     setGlobalSaveStatus(`CIE Register saved (${timeStr})`, false);
-                    Swal.fire({ icon: 'success', title: 'Saved!', text: 'CIE Register updated successfully!' });
+                    if (!isSilent) Swal.fire({ icon: 'success', title: 'Saved!', text: 'CIE Register updated successfully!' });
                 } else {
                     setGlobalSaveStatus('Save error', false);
-                    Swal.fire({ icon: 'error', title: 'Error', text: data.message });
+                    if (!isSilent) Swal.fire({ icon: 'error', title: 'Error', text: data.message || `Failed to save (HTTP ${res.status})` });
                 }
             } catch (err) {
                 setGlobalSaveStatus('Network error', false);
-                Swal.fire({ icon: 'error', title: 'Error', text: err.message });
+                if (!isSilent) Swal.fire({ icon: 'error', title: 'Error', text: err.message });
             }
+        }
+
+        function saveCieRegisterManual() {
+            saveCieRegister(false);
         }
 
         // =========================================================================

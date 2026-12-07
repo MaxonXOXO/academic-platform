@@ -351,7 +351,7 @@ class R26VirtualClassroomPracticumController extends Controller
                     $attMarks = 3;
                 } elseif ($effectivePct >= 70) {
                     $attMarks = 2;
-                } elseif ($effectivePct >= 65) {
+                } elseif ($effectivePct >= 60) {
                     $attMarks = 1;
                 } else {
                     $attMarks = 0;
@@ -391,11 +391,11 @@ class R26VirtualClassroomPracticumController extends Controller
                 || str_contains(strtolower($batchSubject->subject_name ?? ''), 'elementary concept');
 
             if ($isChemistry) {
-                // In Rev 2026 2003A Chemistry: M1, M2, M3, M4 are out of 15, converted into 10 CIA Marks (missing modules treated as 0)
+                // In Rev 2026 2003A Chemistry: M1, M2, M3, M4 are out of 15, converted into 5 CIA Marks (missing modules treated as 0)
                 if (count($caEntered) > 0) {
                     $rawAvg15 = $mSum / 4.0;
-                    $slMarks = min(10.0, round((($rawAvg15 / 15.0) * 10.0) * 2) / 2);
-                    $slScoreRaw10 = $slMarks;
+                    $slMarks = min(5.0, round((($rawAvg15 / 15.0) * 5.0) * 2) / 2);
+                    $slScoreRaw10 = $rawAvg15;
                 } elseif ($valM1 !== null || $valM2 !== null || $valM3 !== null || $valM4 !== null) {
                     $rawAvg15 = 0.00;
                     $slMarks = 0.00;
@@ -404,15 +404,15 @@ class R26VirtualClassroomPracticumController extends Controller
                     $slScoreRaw = $stSlMarks->avg('marks_obtained') ?: 0.00;
                     $maxPossible = $stSlMarks->avg('max_marks') ?: 15.0;
                     if ($maxPossible <= 0) $maxPossible = 15.0;
-                    $slMarks = min(10.0, round((($slScoreRaw / $maxPossible) * 10.0) * 2) / 2);
-                    $slScoreRaw10 = $slMarks;
+                    $slMarks = min(5.0, round((($slScoreRaw / $maxPossible) * 5.0) * 2) / 2);
+                    $slScoreRaw10 = $slScoreRaw;
                 } else {
                     $stSub = $slSubmissions->get($regNo, collect());
                     $slScoreRaw = $stSub->avg('score') ?: 0.00;
-                    $slMarks = min(10.0, round((($slScoreRaw / 15.0) * 10.0) * 2) / 2);
-                    $slScoreRaw10 = $slMarks;
+                    $slMarks = min(5.0, round((($slScoreRaw / 15.0) * 5.0) * 2) / 2);
+                    $slScoreRaw10 = $slScoreRaw;
                 }
-                if ($slMarks > 10.0) $slMarks = 10.0;
+                if ($slMarks > 5.0) $slMarks = 5.0;
             } elseif ($isEl1041) {
                 // In Rev 2026 EL-1041 Elementary Concepts of Electronics: M1, M2, M3, M4 are out of 15, average out of 15, then converted to 5 CIA Marks
                 if (count($caEntered) > 0) {
@@ -530,91 +530,16 @@ class R26VirtualClassroomPracticumController extends Controller
                 $sp2Total = $chemSp['s2_total'];
                 $avgPracticalSeries40 = $chemSp['avg_40'];
                 $seriesPracticalMarks = $chemSp['cia_10'];
-            } elseif ($isBasicScience) {
-                $sp1 = $stSpEvals->firstWhere('series_no', 'CO1');
-                $sp2 = $stSpEvals->firstWhere('series_no', 'CO2');
-                $sp3 = $stSpEvals->firstWhere('series_no', 'CO3');
-                $sp4 = $stSpEvals->firstWhere('series_no', 'CO4');
-
-                // Check combined Series 1 / CA2 if CO1/CO2 were not entered individually
-                if (!$sp1 && !$sp2) {
-                    $legacySp1 = $stSpEvals->whereIn('series_no', ['Series 1', 'Test 1 (CO1+CO2)', 'Test 1', 'CA2', 'Practical Series 1'])->first();
-                    if ($legacySp1) {
-                        $half = round(((float)$legacySp1->total_score_40) / 2.0, 1);
-                        $co1PrScore = $half;
-                        $co2PrScore = $half;
-                    } else {
-                        $co1PrScore = 0.00;
-                        $co2PrScore = 0.00;
-                    }
-                } else {
-                    $co1PrScore = $sp1 ? (float)$sp1->total_score_40 : 0.00;
-                    $co2PrScore = $sp2 ? (float)$sp2->total_score_40 : 0.00;
-                }
-
-                if (!$sp3 && !$sp4) {
-                    $legacySp2 = $stSpEvals->whereIn('series_no', ['Series 2', 'Test 2 (CO3+CO4)', 'Test 2', 'CA3', 'Practical Series 2'])->first();
-                    if ($legacySp2) {
-                        $half = round(((float)$legacySp2->total_score_40) / 2.0, 1);
-                        $co3PrScore = $half;
-                        $co4PrScore = $half;
-                    } else {
-                        $co3PrScore = 0.00;
-                        $co4PrScore = 0.00;
-                    }
-                } else {
-                    $co3PrScore = $sp3 ? (float)$sp3->total_score_40 : 0.00;
-                    $co4PrScore = $sp4 ? (float)$sp4->total_score_40 : 0.00;
-                }
-
-                $sp1Total = min(40.0, $co1PrScore + $co2PrScore);
-                $sp2Total = min(40.0, $co3PrScore + $co4PrScore);
-
-                $avgPracticalSeries40 = ($sp1Total + $sp2Total) / 2.0;
-                $seriesPracticalMarks = min(10.0, round((($avgPracticalSeries40 / 40.0) * 10.0) * 2) / 2);
             } else {
-                // Program Core: Modular CO Lab series model (CO1: 20M, CO2: 20M -> S1 40M; CO3: 20M, CO4: 20M -> S2 40M -> Avg 40M -> CIA 10M)
-                $sp1 = $stSpEvals->whereIn('series_no', ['CO1', 'Series 1'])->first();
-                $sp2 = $stSpEvals->whereIn('series_no', ['CO2', 'Series 2'])->first();
-                $sp3 = $stSpEvals->whereIn('series_no', ['CO3', 'Series 3'])->first();
-                $sp4 = $stSpEvals->whereIn('series_no', ['CO4', 'Series 4'])->first();
-
-                // Check legacy combined Test 1 / Test 2 if CO1/CO2 were not entered individually
-                if (!$sp1 && !$sp2) {
-                    $legacySp1 = $stSpEvals->whereIn('series_no', ['Test 1 (CO1+CO2)', 'Test 1', 'CA2', 'Practical Series 1'])->first();
-                    if ($legacySp1) {
-                        $half = round(((float)$legacySp1->total_score_40) / 2.0, 1);
-                        $co1PrScore = $half;
-                        $co2PrScore = $half;
-                    } else {
-                        $co1PrScore = 0.00;
-                        $co2PrScore = 0.00;
-                    }
-                } else {
-                    $co1PrScore = $sp1 ? (float)$sp1->total_score_40 : 0.00;
-                    $co2PrScore = $sp2 ? (float)$sp2->total_score_40 : 0.00;
-                }
-
-                if (!$sp3 && !$sp4) {
-                    $legacySp2 = $stSpEvals->whereIn('series_no', ['Test 2 (CO3+CO4)', 'Test 2', 'CA3', 'Practical Series 2'])->first();
-                    if ($legacySp2) {
-                        $half = round(((float)$legacySp2->total_score_40) / 2.0, 1);
-                        $co3PrScore = $half;
-                        $co4PrScore = $half;
-                    } else {
-                        $co3PrScore = 0.00;
-                        $co4PrScore = 0.00;
-                    }
-                } else {
-                    $co3PrScore = $sp3 ? (float)$sp3->total_score_40 : 0.00;
-                    $co4PrScore = $sp4 ? (float)$sp4->total_score_40 : 0.00;
-                }
-
-                $sp1Total = min(40.0, $co1PrScore + $co2PrScore);
-                $sp2Total = min(40.0, $co3PrScore + $co4PrScore);
-
-                $avgPracticalSeries40 = ($sp1Total + $sp2Total) / 2.0;
-                $seriesPracticalMarks = min(10.0, round((($avgPracticalSeries40 / 40.0) * 10.0) * 2) / 2);
+                $stdSp = $this->computeStandardPracticalSeries($stSpEvals);
+                $co1PrScore = $stdSp['co1'];
+                $co2PrScore = $stdSp['co2'];
+                $co3PrScore = $stdSp['co3'];
+                $co4PrScore = $stdSp['co4'];
+                $sp1Total = $stdSp['s1_total'];
+                $sp2Total = $stdSp['s2_total'];
+                $avgPracticalSeries40 = $stdSp['avg_40'];
+                $seriesPracticalMarks = $stdSp['cia_10'];
             }
 
             // Consolidated Total CIA Marks (Max 40) - Whole Number
@@ -723,7 +648,7 @@ class R26VirtualClassroomPracticumController extends Controller
         $assignedStaff = DB::table('subject_staff_assignments')
             ->join('staff_profiles', 'subject_staff_assignments.staff_mobile_no', '=', 'staff_profiles.mobile_no')
             ->where('subject_staff_assignments.batch_subject_id', $subjectId)
-            ->select('staff_profiles.name', 'staff_profiles.designation', 'staff_profiles.mobile_no')
+            ->select('staff_profiles.name', 'staff_profiles.designation', 'staff_profiles.branch', 'staff_profiles.mobile_no')
             ->get();
 
         $deptCode = $classroom->department ?? $classroom->branch ?? '';
@@ -1338,11 +1263,11 @@ class R26VirtualClassroomPracticumController extends Controller
             $present = $stAtt->whereIn('status', ['Present', 'Late'])->count();
             $attPercentage = $totalAtt > 0 ? round(($present / $totalAtt) * 100, 2) : 100.00;
 
-            $attMarks = ($attPercentage >= 90) ? 5 : (($attPercentage >= 80) ? 4 : (($attPercentage >= 75) ? 3 : (($attPercentage >= 70) ? 2 : (($attPercentage >= 65) ? 1 : 0))));
+            $attMarks = ($attPercentage >= 90) ? 5 : (($attPercentage >= 80) ? 4 : (($attPercentage >= 75) ? 3 : (($attPercentage >= 70) ? 2 : (($attPercentage >= 60) ? 1 : 0))));
 
             $isEl1041 = str_contains(strtoupper(str_replace([' ', '-'], '', $batchSubject->subject_code ?? '')), '1041')
                 || str_contains(strtolower($batchSubject->subject_name ?? ''), 'elementary concept');
-            $baseMax = $isEl1041 ? 15.0 : 10.0;
+            $baseMax = ($isEl1041 || $isChemPracticum) ? 15.0 : 10.0;
             $stSub = $slSubmissions->get($regNo, collect());
             $slScoreRaw = $stSub->avg('score') ?: 0.00;
             $slMarks = min(5.0, round((($slScoreRaw / $baseMax) * 5.0) * 2) / 2);
@@ -1381,38 +1306,14 @@ class R26VirtualClassroomPracticumController extends Controller
                 $avgPracticalSeries40 = $chemSp['avg_40'];
                 $seriesPracticalMarks = $chemSp['cia_10'];
             } else {
-                $sp1 = $stSpEvals->firstWhere('series_no', 'CO1');
-                $sp2 = $stSpEvals->firstWhere('series_no', 'CO2');
-                $sp3 = $stSpEvals->firstWhere('series_no', 'CO3');
-                $sp4 = $stSpEvals->firstWhere('series_no', 'CO4');
-                $s1Direct = $stSpEvals->firstWhere('series_no', 'Series 1');
-                $s2Direct = $stSpEvals->firstWhere('series_no', 'Series 2');
-
-                if (!$sp1 && !$sp2) {
-                    $legacySp1 = $stSpEvals->whereIn('series_no', ['Series 1', 'Test 1 (CO1+CO2)', 'Test 1', 'CA2', 'Practical Series 1'])->first();
-                    $sp1Pr = $legacySp1 ? round(((float)$legacySp1->total_score_40) / 2.0, 2) : 0.00;
-                    $sp2Pr = $sp1Pr;
-                } else {
-                    $sp1Pr = $sp1 ? (float)$sp1->total_score_40 : 0.00;
-                    $sp2Pr = $sp2 ? (float)$sp2->total_score_40 : 0.00;
-                }
-
-                if (!$sp3 && !$sp4) {
-                    $legacySp2 = $stSpEvals->whereIn('series_no', ['Series 2', 'Test 2 (CO3+CO4)', 'Test 2', 'CA3', 'Practical Series 2'])->first();
-                    $sp3Pr = $legacySp2 ? round(((float)$legacySp2->total_score_40) / 2.0, 2) : 0.00;
-                    $sp4Pr = $sp3Pr;
-                } else {
-                    $sp3Pr = $sp3 ? (float)$sp3->total_score_40 : 0.00;
-                    $sp4Pr = $sp4 ? (float)$sp4->total_score_40 : 0.00;
-                }
-
-                $sp1Total = $s1Direct ? min(40.0, (float)$s1Direct->total_score_40) : min(40.0, $sp1Pr + $sp2Pr);
-                $sp2Total = $s2Direct ? min(40.0, (float)$s2Direct->total_score_40) : min(40.0, $sp3Pr + $sp4Pr);
-                $avgPracticalSeries40 = ($sp1Total + $sp2Total) / 2.0;
-                $seriesPracticalMarks = min(10.0, round((($avgPracticalSeries40 / 40.0) * 10.0) * 2) / 2);
+                $stdSp = $this->computeStandardPracticalSeries($stSpEvals);
+                $sp1Total = $stdSp['s1_total'];
+                $sp2Total = $stdSp['s2_total'];
+                $avgPracticalSeries40 = $stdSp['avg_40'];
+                $seriesPracticalMarks = $stdSp['cia_10'];
             }
 
-            $totalCiaMarks = round(($attMarks + $slMarks + $continuousEvalMarks + $seriesTheoryMarks + $seriesPracticalMarks) * 2) / 2;
+            $totalCiaMarks = round($attMarks + $slMarks + $continuousEvalMarks + $seriesTheoryMarks + $seriesPracticalMarks);
 
             return [
                 'reg_no' => $student->reg_no,
@@ -2051,36 +1952,24 @@ class R26VirtualClassroomPracticumController extends Controller
         $assignedStaff = DB::table('subject_staff_assignments')
             ->join('staff_profiles', 'subject_staff_assignments.staff_mobile_no', '=', 'staff_profiles.mobile_no')
             ->where('subject_staff_assignments.batch_subject_id', $subjectId)
+            ->orderBy('subject_staff_assignments.id', 'asc')
             ->select('staff_profiles.name', 'staff_profiles.designation')
             ->get();
 
-        // Priority 1: Assigned staff with explicit Lecturer designation
+        if ($assignedStaff->isEmpty()) {
+            return 'Faculty In-Charge';
+        }
+
+        // Strictly from subject allotment list (subject_staff_assignments):
+        // Prefer Principal / HOD / Lecturer / Professor, else first allotted staff
         foreach ($assignedStaff as $s) {
-            $desg = strtolower(trim($s->designation));
-            if (in_array($desg, ['lecturer', 'assistant professor', 'associate professor', 'professor'])) {
+            $desg = strtolower(trim($s->designation ?? ''));
+            if (!in_array($desg, ['demonstrator', 'tradesman', 'trade_instructor', 'laboratory_assistant', 'workshop_instructor'])) {
                 return $s->name;
             }
         }
 
-        // Priority 2: Query staff_profiles for a Lecturer in this department/branch
-        $deptLecturer = DB::table('staff_profiles')
-            ->where('branch', $branchCode)
-            ->where('designation', 'Lecturer')
-            ->value('name');
-
-        if ($deptLecturer) {
-            return $deptLecturer;
-        }
-
-        // Priority 3: Non-demonstrator assigned staff (e.g. HOD / Coordinator)
-        foreach ($assignedStaff as $s) {
-            $desg = strtolower(trim($s->designation));
-            if (!in_array($desg, ['demonstrator', 'tradesman', 'trade_instructor', 'laboratory_assistant'])) {
-                return $s->name;
-            }
-        }
-
-        return 'Lecturer Name';
+        return $assignedStaff->first()->name;
     }
 
     /**
@@ -2189,7 +2078,7 @@ class R26VirtualClassroomPracticumController extends Controller
         $assignedStaff = DB::table('subject_staff_assignments')
             ->join('staff_profiles', 'subject_staff_assignments.staff_mobile_no', '=', 'staff_profiles.mobile_no')
             ->where('subject_staff_assignments.batch_subject_id', $subjectId)
-            ->select('staff_profiles.name', 'staff_profiles.designation', 'staff_profiles.mobile_no')
+            ->select('staff_profiles.name', 'staff_profiles.designation', 'staff_profiles.branch', 'staff_profiles.mobile_no')
             ->get();
 
         $assignedStaffList = $batchSubject->getAssignedFacultyList();
@@ -2351,7 +2240,7 @@ class R26VirtualClassroomPracticumController extends Controller
             $finalMark = 0;
             if ($overridePct !== null && $overridePct !== '') {
                 $pctVal = min(100.0, max(0.0, floatval($overridePct)));
-                $attMark = ($pctVal >= 90) ? 5 : (($pctVal >= 80) ? 4 : (($pctVal >= 75) ? 3 : (($pctVal >= 70) ? 2 : (($pctVal >= 65) ? 1 : 0))));
+                $attMark = ($pctVal >= 90) ? 5 : (($pctVal >= 80) ? 4 : (($pctVal >= 75) ? 3 : (($pctVal >= 70) ? 2 : (($pctVal >= 60) ? 1 : 0))));
                 $finalMark = $attMark;
 
                 \App\Models\SubjectOfficialAttendance::updateOrCreate(
@@ -2421,7 +2310,7 @@ class R26VirtualClassroomPracticumController extends Controller
         $assignedStaff = DB::table('subject_staff_assignments')
             ->join('staff_profiles', 'subject_staff_assignments.staff_mobile_no', '=', 'staff_profiles.mobile_no')
             ->where('subject_staff_assignments.batch_subject_id', $subjectId)
-            ->select('staff_profiles.name', 'staff_profiles.designation', 'staff_profiles.mobile_no')
+            ->select('staff_profiles.name', 'staff_profiles.designation', 'staff_profiles.branch', 'staff_profiles.mobile_no')
             ->get();
 
         $attendanceData = DB::table('student_attendance')
@@ -2516,7 +2405,7 @@ class R26VirtualClassroomPracticumController extends Controller
                     $attMarks = 3;
                 } elseif ($effectivePct >= 70) {
                     $attMarks = 2;
-                } elseif ($effectivePct >= 65) {
+                } elseif ($effectivePct >= 60) {
                     $attMarks = 1;
                 } else {
                     $attMarks = 0;
@@ -2554,11 +2443,11 @@ class R26VirtualClassroomPracticumController extends Controller
                 || str_contains(strtolower($batchSubject->subject_name ?? ''), 'elementary concept');
 
             if ($isChemistry) {
-                // In Rev 2026 2003A Chemistry: M1, M2, M3, M4 are out of 15, converted into 10 CIA Marks (missing modules treated as 0)
+                // In Rev 2026 2003A Chemistry: M1, M2, M3, M4 are out of 15, converted into 5 CIA Marks (missing modules treated as 0)
                 if (count($caEntered) > 0) {
                     $rawAvg15 = $mSum / 4.0;
-                    $slMarks = min(10.0, round((($rawAvg15 / 15.0) * 10.0) * 2) / 2);
-                    $slScoreRaw10 = $slMarks;
+                    $slMarks = min(5.0, round((($rawAvg15 / 15.0) * 5.0) * 2) / 2);
+                    $slScoreRaw10 = $rawAvg15;
                 } elseif ($valM1 !== null || $valM2 !== null || $valM3 !== null || $valM4 !== null) {
                     $rawAvg15 = 0.00;
                     $slMarks = 0.00;
@@ -2567,15 +2456,15 @@ class R26VirtualClassroomPracticumController extends Controller
                     $slScoreRaw = $stSlMarks->avg('marks_obtained') ?: 0.00;
                     $maxPossible = $stSlMarks->avg('max_marks') ?: 15.0;
                     if ($maxPossible <= 0) $maxPossible = 15.0;
-                    $slMarks = min(10.0, round((($slScoreRaw / $maxPossible) * 10.0) * 2) / 2);
-                    $slScoreRaw10 = $slMarks;
+                    $slMarks = min(5.0, round((($slScoreRaw / $maxPossible) * 5.0) * 2) / 2);
+                    $slScoreRaw10 = $slScoreRaw;
                 } else {
                     $stSub = $slSubmissions->get($regNo, collect());
                     $slScoreRaw = $stSub->avg('score') ?: 0.00;
-                    $slMarks = min(10.0, round((($slScoreRaw / 15.0) * 10.0) * 2) / 2);
-                    $slScoreRaw10 = $slMarks;
+                    $slMarks = min(5.0, round((($slScoreRaw / 15.0) * 5.0) * 2) / 2);
+                    $slScoreRaw10 = $slScoreRaw;
                 }
-                if ($slMarks > 10.0) $slMarks = 10.0;
+                if ($slMarks > 5.0) $slMarks = 5.0;
             } elseif ($isEl1041) {
                 // In Rev 2026 EL-1041 Elementary Concepts of Electronics: M1, M2, M3, M4 are out of 15, average out of 15, then converted to 5 CIA Marks
                 if (count($caEntered) > 0) {
@@ -2686,43 +2575,12 @@ class R26VirtualClassroomPracticumController extends Controller
                 $sp2Total = $chemSp['s2_total'];
                 $avgPracticalSeries40 = $chemSp['avg_40'];
                 $seriesPracticalMarks = $chemSp['cia_10'];
-            } elseif ($isBasicScience) {
-                $sp1 = $stSpEvals->firstWhere('series_no', 'CO1');
-                $sp2 = $stSpEvals->firstWhere('series_no', 'CO2');
-                $sp3 = $stSpEvals->firstWhere('series_no', 'CO3');
-                $sp4 = $stSpEvals->firstWhere('series_no', 'CO4');
-                $s1Direct = $stSpEvals->firstWhere('series_no', 'Series 1');
-                $s2Direct = $stSpEvals->firstWhere('series_no', 'Series 2');
-
-                if (!$sp1 && !$sp2) {
-                    $legacySp1 = $stSpEvals->whereIn('series_no', ['Series 1', 'Test 1 (CO1+CO2)', 'Test 1', 'CA2', 'Practical Series 1'])->first();
-                    $sp1Pr = $legacySp1 ? round(((float)$legacySp1->total_score_40) / 2.0, 2) : 0.00;
-                    $sp2Pr = $sp1Pr;
-                } else {
-                    $sp1Pr = $sp1 ? (float)$sp1->total_score_40 : 0.00;
-                    $sp2Pr = $sp2 ? (float)$sp2->total_score_40 : 0.00;
-                }
-
-                if (!$sp3 && !$sp4) {
-                    $legacySp2 = $stSpEvals->whereIn('series_no', ['Series 2', 'Test 2 (CO3+CO4)', 'Test 2', 'CA3', 'Practical Series 2'])->first();
-                    $sp3Pr = $legacySp2 ? round(((float)$legacySp2->total_score_40) / 2.0, 2) : 0.00;
-                    $sp4Pr = $sp3Pr;
-                } else {
-                    $sp3Pr = $sp3 ? (float)$sp3->total_score_40 : 0.00;
-                    $sp4Pr = $sp4 ? (float)$sp4->total_score_40 : 0.00;
-                }
-
-                $sp1Total = $s1Direct ? min(40.0, (float)$s1Direct->total_score_40) : min(40.0, $sp1Pr + $sp2Pr);
-                $sp2Total = $s2Direct ? min(40.0, (float)$s2Direct->total_score_40) : min(40.0, $sp3Pr + $sp4Pr);
-                $avgPracticalSeries40 = ($sp1Total + $sp2Total) / 2.0;
-                $seriesPracticalMarks = min(10.0, round((($avgPracticalSeries40 / 40.0) * 10.0) * 2) / 2);
             } else {
-                $sp1 = $stSpEvals->whereIn('series_no', ['Series 1', 'Test 1 (CO1+CO2)', 'Test 1', 'CA2'])->first();
-                $sp2 = $stSpEvals->whereIn('series_no', ['Series 2', 'Test 2 (CO3+CO4)', 'Test 2', 'CA3'])->first();
-                $sp1Score = $sp1 ? $sp1->total_score_40 : 0.00;
-                $sp2Score = $sp2 ? $sp2->total_score_40 : 0.00;
-                $avgPracticalSeries40 = ($sp1Score + $sp2Score) / 2.0;
-                $seriesPracticalMarks = round((($avgPracticalSeries40 / 40.0) * 10.0) * 2) / 2;
+                $stdSp = $this->computeStandardPracticalSeries($stSpEvals);
+                $sp1Total = $stdSp['s1_total'];
+                $sp2Total = $stdSp['s2_total'];
+                $avgPracticalSeries40 = $stdSp['avg_40'];
+                $seriesPracticalMarks = $stdSp['cia_10'];
             }
 
             // Consolidated Total CIA Marks (Max 40) - Whole Number
@@ -2803,6 +2661,8 @@ class R26VirtualClassroomPracticumController extends Controller
             ];
         });
 
+        $isChemPracticum = $this->isChemistryPracticum($batchSubject);
+        $isChemistry = $isChemPracticum;
         return view('r26_practicum.cia_register_print', compact(
             'batchSubject',
             'practicumCourseFile',
@@ -2813,6 +2673,7 @@ class R26VirtualClassroomPracticumController extends Controller
             'lecturerName',
             'assignedStaff',
             'studentResults',
+            'isChemistry',
             'subjectType'
         ));
     }
@@ -2838,7 +2699,7 @@ class R26VirtualClassroomPracticumController extends Controller
         $assignedStaff = DB::table('subject_staff_assignments')
             ->join('staff_profiles', 'subject_staff_assignments.staff_mobile_no', '=', 'staff_profiles.mobile_no')
             ->where('subject_staff_assignments.batch_subject_id', $subjectId)
-            ->select('staff_profiles.name', 'staff_profiles.designation', 'staff_profiles.mobile_no')
+            ->select('staff_profiles.name', 'staff_profiles.designation', 'staff_profiles.branch', 'staff_profiles.mobile_no')
             ->get();
 
         $slAcademicMarks = DB::table('academic_marks')
@@ -2900,7 +2761,7 @@ class R26VirtualClassroomPracticumController extends Controller
         $assignedStaff = DB::table('subject_staff_assignments')
             ->join('staff_profiles', 'subject_staff_assignments.staff_mobile_no', '=', 'staff_profiles.mobile_no')
             ->where('subject_staff_assignments.batch_subject_id', $subjectId)
-            ->select('staff_profiles.name', 'staff_profiles.designation', 'staff_profiles.mobile_no')
+            ->select('staff_profiles.name', 'staff_profiles.designation', 'staff_profiles.branch', 'staff_profiles.mobile_no')
             ->get();
 
         $slAcademicMarks = DB::table('academic_marks')
@@ -3949,7 +3810,7 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
                     $attMark = 3;
                 } elseif ($effectivePct >= 70) {
                     $attMark = 2;
-                } elseif ($effectivePct >= 65) {
+                } elseif ($effectivePct >= 60) {
                     $attMark = 1;
                 } else {
                     $attMark = 0;
@@ -4555,7 +4416,7 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
         $assignedStaff = DB::table('subject_staff_assignments')
             ->join('staff_profiles', 'subject_staff_assignments.staff_mobile_no', '=', 'staff_profiles.mobile_no')
             ->where('subject_staff_assignments.batch_subject_id', $subjectId)
-            ->select('staff_profiles.name', 'staff_profiles.designation', 'staff_profiles.mobile_no')
+            ->select('staff_profiles.name', 'staff_profiles.designation', 'staff_profiles.branch', 'staff_profiles.mobile_no')
             ->get();
 
         $attendanceData = DB::table('student_attendance')
@@ -4581,7 +4442,7 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
 
         $isChemPracticum = $this->isChemistryPracticum($batchSubject);
         $studentResults = $students->map(function ($student) use (
-            $attendanceData, $subjectOfficialAttendances, $experimentEvals,
+            $batchSubject, $attendanceData, $subjectOfficialAttendances, $experimentEvals,
             $seriesTheoryEvals, $seriesPracticalEvals, $slAcademicMarks, $slSubmissions, $isChemPracticum
         ) {
             $regNo = $student->reg_no;
@@ -4614,7 +4475,7 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
                 elseif ($effectivePct >= 80) $attMarks = 4;
                 elseif ($effectivePct >= 75) $attMarks = 3;
                 elseif ($effectivePct >= 70) $attMarks = 2;
-                elseif ($effectivePct >= 65) $attMarks = 1;
+                elseif ($effectivePct >= 60) $attMarks = 1;
                 else $attMarks = 0;
             }
 
@@ -4644,7 +4505,7 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
 
             $isEl1041 = str_contains(strtoupper(str_replace([' ', '-'], '', $batchSubject->subject_code ?? '')), '1041')
                 || str_contains(strtolower($batchSubject->subject_name ?? ''), 'elementary concept');
-            $baseMax = $isEl1041 ? 15.0 : 10.0;
+            $baseMax = ($isEl1041 || $isChemPracticum) ? 15.0 : 10.0;
 
             if (count($caEntered) > 0) {
                 $rawAvg = $mSum / 4.0;
@@ -4720,35 +4581,11 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
                 $avgPracticalSeries40 = $chemSp['avg_40'];
                 $seriesPracticalMarks = $chemSp['cia_10'];
             } else {
-                $sp1 = $stSpEvals->firstWhere('series_no', 'CO1');
-                $sp2 = $stSpEvals->firstWhere('series_no', 'CO2');
-                $sp3 = $stSpEvals->firstWhere('series_no', 'CO3');
-                $sp4 = $stSpEvals->firstWhere('series_no', 'CO4');
-                $s1Direct = $stSpEvals->firstWhere('series_no', 'Series 1');
-                $s2Direct = $stSpEvals->firstWhere('series_no', 'Series 2');
-
-                if (!$sp1 && !$sp2) {
-                    $legacySp1 = $stSpEvals->whereIn('series_no', ['Series 1', 'Test 1 (CO1+CO2)', 'Test 1', 'CA2', 'Practical Series 1'])->first();
-                    $sp1Pr = $legacySp1 ? round(((float)$legacySp1->total_score_40) / 2.0, 2) : 0.00;
-                    $sp2Pr = $sp1Pr;
-                } else {
-                    $sp1Pr = $sp1 ? (float)$sp1->total_score_40 : 0.00;
-                    $sp2Pr = $sp2 ? (float)$sp2->total_score_40 : 0.00;
-                }
-
-                if (!$sp3 && !$sp4) {
-                    $legacySp2 = $stSpEvals->whereIn('series_no', ['Series 2', 'Test 2 (CO3+CO4)', 'Test 2', 'CA3', 'Practical Series 2'])->first();
-                    $sp3Pr = $legacySp2 ? round(((float)$legacySp2->total_score_40) / 2.0, 2) : 0.00;
-                    $sp4Pr = $sp3Pr;
-                } else {
-                    $sp3Pr = $sp3 ? (float)$sp3->total_score_40 : 0.00;
-                    $sp4Pr = $sp4 ? (float)$sp4->total_score_40 : 0.00;
-                }
-
-                $sp1Total = $s1Direct ? min(40.0, (float)$s1Direct->total_score_40) : min(40.0, $sp1Pr + $sp2Pr);
-                $sp2Total = $s2Direct ? min(40.0, (float)$s2Direct->total_score_40) : min(40.0, $sp3Pr + $sp4Pr);
-                $avgPracticalSeries40 = ($sp1Total + $sp2Total) / 2.0;
-                $seriesPracticalMarks = min(10.0, round((($avgPracticalSeries40 / 40.0) * 10.0) * 2) / 2);
+                $stdSp = $this->computeStandardPracticalSeries($stSpEvals);
+                $sp1Total = $stdSp['s1_total'];
+                $sp2Total = $stdSp['s2_total'];
+                $avgPracticalSeries40 = $stdSp['avg_40'];
+                $seriesPracticalMarks = $stdSp['cia_10'];
             }
 
             $totalSeries20 = round(($seriesTheoryMarks + $seriesPracticalMarks) * 2) / 2;
@@ -4803,7 +4640,7 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
         $assignedStaff = DB::table('subject_staff_assignments')
             ->join('staff_profiles', 'subject_staff_assignments.staff_mobile_no', '=', 'staff_profiles.mobile_no')
             ->where('subject_staff_assignments.batch_subject_id', $subjectId)
-            ->select('staff_profiles.name', 'staff_profiles.designation', 'staff_profiles.mobile_no')
+            ->select('staff_profiles.name', 'staff_profiles.designation', 'staff_profiles.branch', 'staff_profiles.mobile_no')
             ->get();
 
         $seriesTheoryEvals = R26PracticumSeriesTheory::where('batch_subject_id', $subjectId)->get()->groupBy('reg_no');
@@ -4939,7 +4776,7 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
         $assignedStaff = DB::table('subject_staff_assignments')
             ->join('staff_profiles', 'subject_staff_assignments.staff_mobile_no', '=', 'staff_profiles.mobile_no')
             ->where('subject_staff_assignments.batch_subject_id', $subjectId)
-            ->select('staff_profiles.name', 'staff_profiles.designation', 'staff_profiles.mobile_no')
+            ->select('staff_profiles.name', 'staff_profiles.designation', 'staff_profiles.branch', 'staff_profiles.mobile_no')
             ->get();
 
         $attendanceData = DB::table('student_attendance')->where('subject_code', $batchSubject->subject_code)->get()->groupBy('reg_no');
@@ -4997,7 +4834,7 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
                 elseif ($effectivePct >= 80) $attMarks = 4;
                 elseif ($effectivePct >= 75) $attMarks = 3;
                 elseif ($effectivePct >= 70) $attMarks = 2;
-                elseif ($effectivePct >= 65) $attMarks = 1;
+                elseif ($effectivePct >= 60) $attMarks = 1;
                 else $attMarks = 0;
             }
 
@@ -5015,7 +4852,7 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
 
             $isEl1041 = str_contains(strtoupper(str_replace([' ', '-'], '', $batchSubject->subject_code ?? '')), '1041')
                 || str_contains(strtolower($batchSubject->subject_name ?? ''), 'elementary concept');
-            $baseMax = $isEl1041 ? 15.0 : 10.0;
+            $baseMax = ($isEl1041 || $isChemPracticum) ? 15.0 : 10.0;
 
             if (count($caEntered) > 0) {
                 $rawAvg10 = array_sum($caEntered) / 4.0;
@@ -5089,35 +4926,11 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
                 $avgPracticalSeries40 = $chemSp['avg_40'];
                 $seriesPracticalMarks = $chemSp['cia_10'];
             } else {
-                $sp1 = $stSpEvals->firstWhere('series_no', 'CO1');
-                $sp2 = $stSpEvals->firstWhere('series_no', 'CO2');
-                $sp3 = $stSpEvals->firstWhere('series_no', 'CO3');
-                $sp4 = $stSpEvals->firstWhere('series_no', 'CO4');
-                $s1Direct = $stSpEvals->firstWhere('series_no', 'Series 1');
-                $s2Direct = $stSpEvals->firstWhere('series_no', 'Series 2');
-
-                if (!$sp1 && !$sp2) {
-                    $legacySp1 = $stSpEvals->whereIn('series_no', ['Series 1', 'Test 1 (CO1+CO2)', 'Test 1', 'CA2', 'Practical Series 1'])->first();
-                    $sp1Pr = $legacySp1 ? round(((float)$legacySp1->total_score_40) / 2.0, 2) : 0.00;
-                    $sp2Pr = $sp1Pr;
-                } else {
-                    $sp1Pr = $sp1 ? (float)$sp1->total_score_40 : 0.00;
-                    $sp2Pr = $sp2 ? (float)$sp2->total_score_40 : 0.00;
-                }
-
-                if (!$sp3 && !$sp4) {
-                    $legacySp2 = $stSpEvals->whereIn('series_no', ['Series 2', 'Test 2 (CO3+CO4)', 'Test 2', 'CA3', 'Practical Series 2'])->first();
-                    $sp3Pr = $legacySp2 ? round(((float)$legacySp2->total_score_40) / 2.0, 2) : 0.00;
-                    $sp4Pr = $sp3Pr;
-                } else {
-                    $sp3Pr = $sp3 ? (float)$sp3->total_score_40 : 0.00;
-                    $sp4Pr = $sp4 ? (float)$sp4->total_score_40 : 0.00;
-                }
-
-                $sp1Total = $s1Direct ? min(40.0, (float)$s1Direct->total_score_40) : min(40.0, $sp1Pr + $sp2Pr);
-                $sp2Total = $s2Direct ? min(40.0, (float)$s2Direct->total_score_40) : min(40.0, $sp3Pr + $sp4Pr);
-                $avgPracticalSeries40 = ($sp1Total + $sp2Total) / 2.0;
-                $seriesPracticalMarks = min(10.0, round((($avgPracticalSeries40 / 40.0) * 10.0) * 2) / 2);
+                $stdSp = $this->computeStandardPracticalSeries($stSpEvals);
+                $sp1Total = $stdSp['s1_total'];
+                $sp2Total = $stdSp['s2_total'];
+                $avgPracticalSeries40 = $stdSp['avg_40'];
+                $seriesPracticalMarks = $stdSp['cia_10'];
             }
 
             // Consolidated Total CIA Marks (Max 40) - Whole Number
@@ -5227,6 +5040,62 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
             $co3 = $sp3 ? (float)$sp3->total_score_40 : 0.00;
             $co4 = $sp4 ? (float)$sp4->total_score_40 : 0.00;
             $sp2Total = min(40.0, $co3 + $co4);
+        }
+
+        $avg40 = ($sp1Total + $sp2Total) / 2.0;
+        $cia10 = min(10.0, round((($avg40 / 40.0) * 10.0) * 2) / 2);
+
+        return [
+            'co1' => $co1,
+            'co2' => $co2,
+            'co3' => $co3,
+            'co4' => $co4,
+            's1_total' => $sp1Total,
+            's2_total' => $sp2Total,
+            'avg_40' => $avg40,
+            'cia_10' => $cia10,
+        ];
+    }
+
+    /**
+     * Compute practical series totals and CO splits for standard/basic-science Practicum courses (Rev 2026).
+     * Never double-counts combined Series 1/2 rows on top of individual CO1..CO4 rows.
+     */
+    private function computeStandardPracticalSeries($stSpEvals): array
+    {
+        $sp1 = $stSpEvals->firstWhere('series_no', 'CO1');
+        $sp2 = $stSpEvals->firstWhere('series_no', 'CO2');
+        $sp3 = $stSpEvals->firstWhere('series_no', 'CO3');
+        $sp4 = $stSpEvals->firstWhere('series_no', 'CO4');
+        $s1Direct = $stSpEvals->firstWhere('series_no', 'Series 1');
+        $s2Direct = $stSpEvals->firstWhere('series_no', 'Series 2');
+
+        if (!$sp1 && !$sp2) {
+            $legacySp1 = $stSpEvals->whereIn('series_no', ['Series 1', 'Test 1 (CO1+CO2)', 'Test 1', 'CA2', 'Practical Series 1'])->first();
+            $s1Val = ($legacySp1 && !$legacySp1->is_absent) ? min(40.0, (float)$legacySp1->total_score_40) : 0.00;
+            $co1 = round($s1Val / 2.0, 2);
+            $co2 = $co1;
+            $sp1Total = $s1Val;
+        } else {
+            $co1 = ($sp1 && !$sp1->is_absent) ? (float)$sp1->total_score_40 : 0.00;
+            $co2 = ($sp2 && !$sp2->is_absent) ? (float)$sp2->total_score_40 : 0.00;
+            $sp1Total = $s1Direct
+                ? ($s1Direct->is_absent ? 0.00 : min(40.0, (float)$s1Direct->total_score_40))
+                : min(40.0, $co1 + $co2);
+        }
+
+        if (!$sp3 && !$sp4) {
+            $legacySp2 = $stSpEvals->whereIn('series_no', ['Series 2', 'Test 2 (CO3+CO4)', 'Test 2', 'CA3', 'Practical Series 2'])->first();
+            $s2Val = ($legacySp2 && !$legacySp2->is_absent) ? min(40.0, (float)$legacySp2->total_score_40) : 0.00;
+            $co3 = round($s2Val / 2.0, 2);
+            $co4 = $co3;
+            $sp2Total = $s2Val;
+        } else {
+            $co3 = ($sp3 && !$sp3->is_absent) ? (float)$sp3->total_score_40 : 0.00;
+            $co4 = ($sp4 && !$sp4->is_absent) ? (float)$sp4->total_score_40 : 0.00;
+            $sp2Total = $s2Direct
+                ? ($s2Direct->is_absent ? 0.00 : min(40.0, (float)$s2Direct->total_score_40))
+                : min(40.0, $co3 + $co4);
         }
 
         $avg40 = ($sp1Total + $sp2Total) / 2.0;

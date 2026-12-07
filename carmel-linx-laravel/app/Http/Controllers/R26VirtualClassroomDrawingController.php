@@ -1733,7 +1733,7 @@ class R26VirtualClassroomDrawingController extends Controller
                 elseif ($pct >= 80) { $am = 4; }
                 elseif ($pct >= 75) { $am = 3; }
                 elseif ($pct >= 70) { $am = 2; }
-                elseif ($pct >= 65) { $am = 1; }
+                elseif ($pct >= 60) { $am = 1; }
                 else { $am = 0; }
 
                 $attendanceTotals[$rNo]['cia_marks'] = $am;
@@ -1847,7 +1847,7 @@ class R26VirtualClassroomDrawingController extends Controller
                 elseif ($pct >= 80) { $am = 4; }
                 elseif ($pct >= 75) { $am = 3; }
                 elseif ($pct >= 70) { $am = 2; }
-                elseif ($pct >= 65) { $am = 1; }
+                elseif ($pct >= 60) { $am = 1; }
                 else { $am = 0; }
 
                 $attendanceTotals[$rNo]['cia_marks'] = $am;

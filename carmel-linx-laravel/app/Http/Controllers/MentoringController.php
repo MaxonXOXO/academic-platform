@@ -2252,13 +2252,13 @@ class MentoringController extends Controller
             foreach ($files as $file) {
                 $cId = str_replace(['.json', $dir . '/'], '', $file);
 
-                // Revision 2021 sem3 and sem 5 classes ended on 6 October 2026.
-                // Semester exams commence from 13 October onwards.
-                // Stop the display of 2021 timetables in staff mobile today's timetable; keep 2026 timetable as usual.
+                // Revision 2021 (S3 & S5) classes ended on 6 Oct 2026 (practical exams ongoing).
+                // Revision 2026 (S1) exams commenced from 26 Nov 2026; S4 & S6 start in Dec 2026.
                 $isRev2021Classroom = in_array($cId, $r21ClassroomIds) ||
                     str_contains($cId, '2024') ||
                     str_contains($cId, '2025');
-                if ($isRev2021Classroom && !str_contains($cId, '2026')) {
+                $isRev2026Sem1Stopped = (date('Y-m-d') >= '2026-11-26') && str_contains($cId, '2026');
+                if ($isRev2021Classroom || $isRev2026Sem1Stopped) {
                     continue;
                 }
 
@@ -2396,13 +2396,15 @@ class MentoringController extends Controller
 
                                         $staffNameDisplay = is_array($slotStaff) ? implode(', ', $slotStaff) : (string)($slotStaff ?? '');
 
-                                        // Stop display of Rev 2021 (Sem 3 & Sem 5) subjects in staff today's timetable
+                                        // Stop display of Rev 2021 (Sem 3 & Sem 5) and Rev 2026 (Sem 1 from 26 Nov 2026) subjects in staff today's timetable
                                         $subRev = strtoupper((string)($assignedSub->syllabus_revision_code ?? ''));
                                         $subSem = (int)($assignedSub->semester ?? 0);
+                                        $isSem1Stopped = (date('Y-m-d') >= '2026-11-26') && ($subRev === 'REV2026' || $subSem === 1 || str_contains($cId, '2026'));
                                         if (
                                             $subRev === 'REV2021' ||
                                             in_array($subSem, [3, 5]) ||
-                                            preg_match('/^[35]\d{3}$/', (string)$subCode)
+                                            preg_match('/^[35]\d{3}$/', (string)$subCode) ||
+                                            $isSem1Stopped
                                         ) {
                                             continue;
                                         }

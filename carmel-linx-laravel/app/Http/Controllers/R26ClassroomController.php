@@ -2696,7 +2696,7 @@ class R26ClassroomController extends Controller
                     $attMarks = 3;
                 } elseif ($attPercentage >= 70) {
                     $attMarks = 2;
-                } elseif ($attPercentage >= 65) {
+                } elseif ($attPercentage >= 60) {
                     $attMarks = 1;
                 } else {
                     $attMarks = 0;
@@ -2896,7 +2896,7 @@ class R26ClassroomController extends Controller
                     $attMarks = 3;
                 } elseif ($attPercentage >= 70) {
                     $attMarks = 2;
-                } elseif ($attPercentage >= 65) {
+                } elseif ($attPercentage >= 60) {
                     $attMarks = 1;
                 } else {
                     $attMarks = 0;

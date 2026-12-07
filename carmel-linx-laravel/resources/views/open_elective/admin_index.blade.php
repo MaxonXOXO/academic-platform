@@ -495,6 +495,21 @@
           <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold flex items-center gap-1.5 transition-premium">
             <span class="material-symbols-rounded text-sm">print</span> Print Status List
           </button>
+
+          <div class="flex items-center gap-1 bg-slate-950/80 border border-rose-500/40 rounded-xl p-1">
+            <select id="unregBranchPdfSelect" onchange="document.getElementById('btnPrintUnregBranchPdf').href = '/open-elective/unregistered-students-pdf?branch=' + this.value;" class="bg-slate-900 text-rose-200 text-xs font-bold rounded-lg px-2 py-1 border border-slate-700 focus:outline-none">
+              <option value="ALL">All Branches</option>
+              <option value="AU">AU</option>
+              <option value="CE">CE</option>
+              <option value="CT">CT</option>
+              <option value="EEE">EEE</option>
+              <option value="EL">EL</option>
+              <option value="ME">ME</option>
+            </select>
+            <a id="btnPrintUnregBranchPdf" href="/open-elective/unregistered-students-pdf?branch=ALL" target="_blank" class="px-3 py-1 rounded-lg bg-rose-600/30 hover:bg-rose-600 text-rose-200 hover:text-white font-bold text-xs flex items-center gap-1 no-underline transition-premium" title="Download / Print Branch-Wise Unregistered Students List (PDF)">
+              <span class="material-symbols-rounded text-sm">picture_as_pdf</span> Unregistered (PDF)
+            </a>
+          </div>
         </div>
       </div>
 
@@ -757,9 +772,32 @@
             <span class="material-symbols-rounded text-sm">auto_fix_high</span> Run FCFS Auto-Allocate
           </button>
 
+          <button onclick="handleAllotUnregistered()" id="btnAllotUnregistered" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition-premium" title="Allot remaining non-exempt unregistered students to Rural Technology & Web Technology">
+            <span class="material-symbols-rounded text-sm">group_add</span> Allot Unregistered → Rural / Web
+          </button>
+
           <a href="/admin/open-elective/print-allocation-analysis" target="_blank" class="px-3.5 py-2 rounded-xl bg-cyan-600/20 hover:bg-cyan-600 text-cyan-300 hover:text-white border border-cyan-500/40 font-bold text-xs flex items-center gap-1.5 no-underline transition-premium shadow-sm" title="Print pre-approval FCFS allocation list with 1st &amp; 2nd options for analysis (A4 Portrait)">
             <span class="material-symbols-rounded text-sm">print</span> Print Allocation Analysis (A4)
           </a>
+
+          <a id="btnPrintCourseWiseRoll" href="/admin/open-elective/export-roster/{{ $courses->first()->id ?? 0 }}" target="_blank" class="px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 font-bold text-xs flex items-center gap-1.5 no-underline transition-premium shadow-sm" title="Print course-wise allotted student roster (A4)">
+            <span class="material-symbols-rounded text-sm">print</span> Print Course-Wise List (A4)
+          </a>
+
+          <div class="flex items-center gap-1 bg-slate-950/80 border border-violet-500/40 rounded-xl p-1">
+            <select id="branchPdfSelect" onchange="document.getElementById('btnPrintBranchAllotmentPdf').href = '/open-elective/branch-allotment-pdf?branch=' + this.value;" class="bg-slate-900 text-violet-200 text-xs font-bold rounded-lg px-2 py-1 border border-slate-700 focus:outline-none">
+              <option value="ALL">All Branches</option>
+              <option value="AU">AU</option>
+              <option value="CE">CE</option>
+              <option value="CT">CT</option>
+              <option value="EEE">EEE</option>
+              <option value="EL">EL</option>
+              <option value="ME">ME</option>
+            </select>
+            <a id="btnPrintBranchAllotmentPdf" href="/open-elective/branch-allotment-pdf?branch=ALL" target="_blank" class="px-3 py-1 rounded-lg bg-violet-600/30 hover:bg-violet-600 text-violet-200 hover:text-white font-bold text-xs flex items-center gap-1 no-underline transition-premium" title="Download / Print Branch-Wise S6 Open Elective Allotment List (PDF)">
+              <span class="material-symbols-rounded text-sm">picture_as_pdf</span> Branch Allotment (PDF)
+            </a>
+          </div>
 
           <button onclick="handleReleaseToHods()" id="btnReleaseToHods" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-emerald-900/40 transition-premium">
             <span class="material-symbols-rounded text-sm">send_and_archive</span> Approve &amp; Setup Classrooms for HODs
@@ -1226,6 +1264,9 @@
         const res = await fetch('/admin/open-elective/allocation-data');
         allocationData = await res.json();
         if (allocationData.status === 'SUCCESS') {
+          if (allocationData.is_released_to_hods && currentRosterSubTab === 'opt1' && !window._userToggledRosterSubTab) {
+            currentRosterSubTab = 'allotted';
+          }
           renderCourseRoster(activeCourseId);
         } else {
           container.innerHTML = '<div class="text-rose-400 text-xs p-4">Failed to load allocation data.</div>';
@@ -1246,12 +1287,17 @@
         currentBtn.classList.remove('text-slate-400');
         currentBtn.classList.add('bg-cyan-500/20', 'text-cyan-300', 'border', 'border-cyan-500/30');
       }
+      const coursePrintBtn = document.getElementById('btnPrintCourseWiseRoll');
+      if (coursePrintBtn) {
+        coursePrintBtn.href = `/admin/open-elective/export-roster/${courseId}`;
+      }
       renderCourseRoster(courseId);
     }
 
     let currentRosterSubTab = 'opt1';
 
     function setRosterSubTab(tab) {
+      window._userToggledRosterSubTab = true;
       currentRosterSubTab = tab;
       renderCourseRoster(activeCourseId);
     }
@@ -1269,7 +1315,7 @@
       const course = pool.course;
       const allotted = pool.allotted_students || [];
       const opt1 = pool.opt1_applicants || [];
-      const isFinalReleased = !!(allocationDataCache && allocationDataCache.is_released_to_hods);
+      const isFinalReleased = !!(allocationData && allocationData.is_released_to_hods);
       const allotLabel = isFinalReleased ? 'Allotted' : 'Trial Allotted';
 
       // Auto-toggle: If there are allotted students and user hasn't explicitly clicked opt1, or vice versa
@@ -1494,6 +1540,35 @@
       } finally {
         btn.disabled = false;
         btn.innerHTML = '<span class="material-symbols-rounded text-sm">auto_fix_high</span> Run FCFS Auto-Allocate';
+      }
+    }
+
+    async function handleAllotUnregistered() {
+      const btn = document.getElementById('btnAllotUnregistered');
+      if (!confirm('Allot all remaining non-exempt unregistered S5/S6 students into Rural Technology (CE) and Fundamentals Of Web Technology (CT)?')) return;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="material-symbols-rounded text-sm animate-spin">progress_activity</span> Allotting...';
+      try {
+        const res = await fetch('/admin/open-elective/allot-unregistered', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': csrfToken
+          }
+        });
+        const data = await res.json();
+        if (res.ok && data.status === 'SUCCESS') {
+          alert(data.message);
+          window.location.reload();
+        } else {
+          alert(data.message || 'Failed to allot unregistered students.');
+        }
+      } catch (err) {
+        alert('Server communication error.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span class="material-symbols-rounded text-sm">group_add</span> Allot Unregistered → Rural / Web';
       }
     }
 

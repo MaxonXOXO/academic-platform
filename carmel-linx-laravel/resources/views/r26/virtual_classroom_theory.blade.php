@@ -744,8 +744,8 @@
                     <div class="flex justify-between"><span>80% – 89%</span><span class="text-sky-400 font-bold">4 Marks</span></div>
                     <div class="flex justify-between"><span>75% – 79%</span><span class="text-blue-400 font-bold">3 Marks</span></div>
                     <div class="flex justify-between"><span>70% – 74%</span><span class="text-amber-400 font-bold">2 Marks</span></div>
-                    <div class="flex justify-between"><span>65% – 69%</span><span class="text-orange-400 font-bold">1 Mark</span></div>
-                    <div class="flex justify-between"><span class="text-rose-400">&lt; 65%</span><span class="text-rose-400 font-bold">0 Marks</span></div>
+                    <div class="flex justify-between"><span>60% – 69%</span><span class="text-orange-400 font-bold">1 Mark</span></div>
+                    <div class="flex justify-between"><span class="text-rose-400">&lt; 60%</span><span class="text-rose-400 font-bold">0 Marks</span></div>
                   </div>
                 </div>
                 <div class="pt-1">
@@ -1116,7 +1116,7 @@
             <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800 text-[11px] text-slate-300 flex items-center justify-between flex-wrap gap-2 mb-2">
               <div class="flex items-center gap-2">
                 <span class="material-symbols-rounded text-blue-400 text-sm">info</span>
-                <span><strong>Attendance Slabs (5M):</strong> &ge;90%: 5 | 80-89%: 4 | 75-79%: 3 | 70-74%: 2 | 65-69%: 1 | &lt;65%: 0</span>
+                <span><strong>Attendance Slabs (5M):</strong> &ge;90%: 5 | 80-89%: 4 | 75-79%: 3 | 70-74%: 2 | 60-69%: 1 | &lt;60%: 0</span>
               </div>
               <span class="text-emerald-400 font-semibold">⚡ Auto-saves on typing &bull; Tab/Enter moves down in column</span>
             </div>
@@ -2380,7 +2380,9 @@
               @php
                 $coListForPrints = ['CO1', 'CO2', 'CO3', 'CO4'];
                 if (!empty($courseFile->parsed_cos)) {
-                    $decodedCos = json_decode($courseFile->parsed_cos, true);
+                    $decodedCos = is_array($courseFile->parsed_cos)
+                        ? $courseFile->parsed_cos
+                        : json_decode($courseFile->parsed_cos, true);
                     if (is_array($decodedCos)) {
                         $extracted = [];
                         foreach ($decodedCos as $coItem) {
@@ -3491,7 +3493,7 @@
         else if (effectivePct >= 80.0) attMark = 4.0;
         else if (effectivePct >= 75.0) attMark = 3.0;
         else if (effectivePct >= 70.0) attMark = 2.0;
-        else if (effectivePct >= 65.0) attMark = 1.0;
+        else if (effectivePct >= 60.0) attMark = 1.0;
         else attMark = 0.0;
       }
       row.querySelector('.cell-att-mark').textContent = attMark.toFixed(1);

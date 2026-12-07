@@ -50,7 +50,7 @@ class BatchSubject extends Model
 
         $getRank = function (?string $designation): int {
             $d = strtolower(trim(str_replace(['_', '-'], ' ', $designation ?? '')));
-            if (str_contains($d, 'hod') || str_contains($d, 'head of department')) return 1;
+            if (str_contains($d, 'principal') || str_contains($d, 'hod') || str_contains($d, 'head of department')) return 1;
             if (str_contains($d, 'lecturer') || str_contains($d, 'professor')) return 2;
             if (str_contains($d, 'demonstrator')) return 3;
             if (str_contains($d, 'workshop instructor') || str_contains($d, 'workshop superintendent')) return 4;

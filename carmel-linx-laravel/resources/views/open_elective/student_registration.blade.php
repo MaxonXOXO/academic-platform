@@ -61,8 +61,22 @@
       </div>
     </div>
 
-    <!-- Allotment Notification Banner (Trial vs Official Final Confirmation by Principal) -->
-    @if($existingReg && $existingReg->allottedCourse)
+    <!-- Allotment Notification Banner (Internship Exempt / Trial / Official Final Confirmation by Principal) -->
+    @if($existingReg && $existingReg->is_internship_exempt)
+      <div class="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-amber-950/85 to-slate-900 border-2 border-amber-500/70 shadow-2xl space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-500/40 uppercase tracking-wider">
+            EXEMPTED — INDUSTRIAL INTERNSHIP
+          </span>
+        </div>
+        <h2 class="text-base sm:text-lg font-black text-white">
+          Exempted from Semester 6 Open Elective
+        </h2>
+        <p class="text-xs sm:text-sm text-amber-100/90 leading-relaxed">
+          Your department HOD has marked you as joining Industrial Internship. You are excluded from the Semester 6 Open Elective allotment list.
+        </p>
+      </div>
+    @elseif($existingReg && $existingReg->allottedCourse)
       @if($settings->is_released_to_hods)
         <div class="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-emerald-950/90 to-slate-900 border-2 border-emerald-500/60 shadow-2xl space-y-2.5">
           <div class="flex items-center justify-between">
@@ -109,7 +123,7 @@
     @endif
 
     <!-- SUBMISSION STATUS LIST (At the top of the page after submission) -->
-    @if($existingReg)
+    @if($existingReg && !$existingReg->is_internship_exempt)
       <div id="studentSubmissionStatusCard" class="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/40 border-2 border-emerald-500/60 shadow-2xl space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="px-3 py-1 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1.5">

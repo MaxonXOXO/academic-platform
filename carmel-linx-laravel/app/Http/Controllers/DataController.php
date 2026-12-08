@@ -1534,6 +1534,31 @@ class DataController extends Controller
     }
 
     /**
+     * Resolve per-semester timetable JSON path while preserving legacy S1/S3/S5 files.
+     */
+    public static function resolveTimetablePath(string $classroomId, ?int $semester = null, bool $forWrite = false): string
+    {
+        $cleanId = preg_replace('/[^a-zA-Z0-9_-]/', '', $classroomId);
+        if (!$semester) {
+            $cls = \App\Models\R26ClassManagement::where('classroom_id', $classroomId)->first()
+                ?? ClassManagement::where('classroom_id', $classroomId)->first();
+            $semester = (int)($cls->current_semester ?? 1);
+        }
+
+        $semPath = storage_path("app/timetables/{$cleanId}_S{$semester}.json");
+        if ($forWrite || file_exists($semPath)) {
+            return $semPath;
+        }
+
+        $legacyPath = storage_path("app/timetables/{$cleanId}.json");
+        if (in_array((int)$semester, [1, 3, 5], true) && file_exists($legacyPath)) {
+            return $legacyPath;
+        }
+
+        return $semPath;
+    }
+
+    /**
      * HOD: List all batches/classrooms for this HOD's department branch.
      */
     public function getHodBatches(Request $request)
@@ -1547,9 +1572,13 @@ class DataController extends Controller
         $currentBranch = $branch;
 
         $filterStatus = $request->query('status', 'active');
+        $semesterView = $request->query('semester_view', 'current'); // 'current' or 'previous'
+        $academicYear = trim((string)$request->query('academic_year', 'all'));
 
         try {
-            $query = ClassManagement::where('branch', strtoupper($currentBranch))->where('batch_year', '<', 2026);
+            $query = ClassManagement::where('branch', strtoupper($currentBranch))
+                ->where('batch_year', '<', 2026)
+                ->where('classroom_id', 'not like', '%_OE');
             
             if ($filterStatus === 'historical') {
                 $query->where('current_semester', '>', 6);
@@ -1557,63 +1586,98 @@ class DataController extends Controller
                 $query->where('current_semester', '<=', 6);
             }
 
+            $mapBatch = function ($cls) use ($semesterView, $academicYear) {
+                $tutorName  = null;
+                $mentorName = null;
+
+                if ($cls->tutor_mobile_no) {
+                    $tutor     = StaffProfile::where('mobile_no', $cls->tutor_mobile_no)->first();
+                    $tutorName = $tutor ? $tutor->name : null;
+                }
+                if ($cls->mentor_mobile_no) {
+                    $mentor     = StaffProfile::where('mobile_no', $cls->mentor_mobile_no)->first();
+                    $mentorName = $mentor ? $mentor->name : null;
+                }
+
+                $curSem = (int)($cls->current_semester ?: 1);
+                $activeSem = ($semesterView === 'previous' && !str_contains((string)$cls->classroom_id, '_OE'))
+                    ? max(1, $curSem - 1)
+                    : $curSem;
+
+                $studentCount = Student::getClassroomStudentsQuery($cls->classroom_id, $activeSem)->count();
+                $subjectsQuery = \App\Models\BatchSubject::where('classroom_id', $cls->classroom_id)
+                    ->where('semester', $activeSem);
+                if ($academicYear !== '' && $academicYear !== 'all') {
+                    $subjectsQuery->where('academic_year', $academicYear);
+                }
+                $subjects = $subjectsQuery->get()
+                    ->map(function ($subj) {
+                        $staffNames = \App\Models\SubjectStaffAssignment::where('batch_subject_id', $subj->id)
+                            ->join('staff_profiles', 'subject_staff_assignments.staff_mobile_no', '=', 'staff_profiles.mobile_no')
+                            ->pluck('staff_profiles.name')
+                            ->toArray();
+
+                        $prog = self::getSubjectProgressData($subj->id, $subj->subject_type);
+
+                        return [
+                            'subject_code' => $subj->subject_code,
+                            'subject_name' => $subj->subject_name,
+                            'subject_type' => $subj->subject_type,
+                            'staff_list'   => !empty($staffNames) ? implode(', ', $staffNames) : 'Unassigned',
+                            'progress'     => $prog['percent'],
+                            'total_experiments' => $prog['total'],
+                            'conducted_experiments' => $prog['completed'],
+                            'is_practical' => $prog['is_practical'],
+                        ];
+                    })
+                    ->toArray();
+
+                return [
+                    'classroom_id'      => $cls->classroom_id,
+                    'branch'            => $cls->branch,
+                    'batch_year'        => $cls->batch_year,
+                    'tutor_mobile_no'   => $cls->tutor_mobile_no,
+                    'tutor_name'        => $tutorName,
+                    'mentor_mobile_no'  => $cls->mentor_mobile_no,
+                    'mentor_name'       => $mentorName,
+                    'student_count'     => $studentCount,
+                    'current_semester'  => $cls->current_semester,
+                    'display_semester'  => $activeSem,
+                    'is_open_elective'  => str_contains((string)$cls->classroom_id, '_OE'),
+                    'subjects'          => $subjects,
+                ];
+            };
+
             $batches = $query->orderBy('batch_year', 'desc')
                 ->get()
-                ->map(function ($cls) {
-                    $tutorName  = null;
-                    $mentorName = null;
+                ->map($mapBatch);
 
-                    if ($cls->tutor_mobile_no) {
-                        $tutor     = StaffProfile::where('mobile_no', $cls->tutor_mobile_no)->first();
-                        $tutorName = $tutor ? $tutor->name : null;
-                    }
-                    if ($cls->mentor_mobile_no) {
-                        $mentor     = StaffProfile::where('mobile_no', $cls->mentor_mobile_no)->first();
-                        $mentorName = $mentor ? $mentor->name : null;
-                    }
+            $oeBatches = collect();
+            if ($filterStatus !== 'historical') {
+                $oeBatches = ClassManagement::where('branch', strtoupper($currentBranch))
+                    ->where('classroom_id', 'like', '%_OE')
+                    ->where('current_semester', 6)
+                    ->orderBy('batch_year', 'desc')
+                    ->get()
+                    ->map($mapBatch);
+            }
 
-                    $studentCount = Student::getClassroomStudentsQuery($cls->classroom_id)->count();
+            $availableYears = \DB::table('batch_subjects')
+                ->whereNotNull('academic_year')
+                ->distinct()
+                ->orderBy('academic_year', 'desc')
+                ->pluck('academic_year')
+                ->values()
+                ->all();
+            $activeYear = \DB::table('system_settings')->where('key', 'active_academic_year')->value('value') ?: '2026-2027';
 
-                    $activeSem = $cls->current_semester ?: 1;
-                    $subjects = \App\Models\BatchSubject::where('classroom_id', $cls->classroom_id)
-                        ->where('semester', $activeSem)
-                        ->get()
-                        ->map(function ($subj) {
-                            $staffNames = \App\Models\SubjectStaffAssignment::where('batch_subject_id', $subj->id)
-                                ->join('staff_profiles', 'subject_staff_assignments.staff_mobile_no', '=', 'staff_profiles.mobile_no')
-                                ->pluck('staff_profiles.name')
-                                ->toArray();
-
-                            $prog = self::getSubjectProgressData($subj->id, $subj->subject_type);
-
-                            return [
-                                'subject_code' => $subj->subject_code,
-                                'subject_name' => $subj->subject_name,
-                                'subject_type' => $subj->subject_type,
-                                'staff_list'   => !empty($staffNames) ? implode(', ', $staffNames) : 'Unassigned',
-                                'progress'     => $prog['percent'],
-                                'total_experiments' => $prog['total'],
-                                'conducted_experiments' => $prog['completed'],
-                                'is_practical' => $prog['is_practical'],
-                            ];
-                        })
-                        ->toArray();
-
-                    return [
-                        'classroom_id'      => $cls->classroom_id,
-                        'branch'            => $cls->branch,
-                        'batch_year'        => $cls->batch_year,
-                        'tutor_mobile_no'   => $cls->tutor_mobile_no,
-                        'tutor_name'        => $tutorName,
-                        'mentor_mobile_no'  => $cls->mentor_mobile_no,
-                        'mentor_name'       => $mentorName,
-                        'student_count'     => $studentCount,
-                        'current_semester'  => $cls->current_semester,
-                        'subjects'          => $subjects,
-                    ];
-                });
-
-            return response()->json(['status' => 'SUCCESS', 'batches' => $batches]);
+            return response()->json([
+                'status' => 'SUCCESS',
+                'batches' => $batches,
+                'oe_batches' => $oeBatches,
+                'available_academic_years' => $availableYears,
+                'active_academic_year' => $activeYear,
+            ]);
         } catch (\Exception $e) {
             return response()->json(['status' => 'ERROR', 'message' => 'Failed to fetch batches: ' . $e->getMessage()]);
         }
@@ -2619,7 +2683,10 @@ class DataController extends Controller
             return response()->json(['status' => 'ERROR', 'message' => 'Unauthorized.']);
         }
 
-        $filterStatus = $request->query('status', 'active'); // 'active' or 'historical'
+        $filterStatus = $request->query('status', 'active');
+        $semesterView = $request->query('semester_view', 'current'); // 'current' or 'previous'
+        $academicYear = trim((string)$request->query('academic_year', 'all')); // 'active', 'historical', 'upcoming', or 'all'
+        $academicYear = trim((string)$request->query('academic_year', 'all'));
 
         try {
             // 1. Get batches where user is Tutor or Mentor
@@ -2676,7 +2743,8 @@ class DataController extends Controller
                         'current_semester' => $batch->current_semester,
                         'branch'           => $batch->branch,
                         'scheme'           => 'R2021',
-                        'student_count'    => \App\Models\Student::where('classroom_id', $batch->classroom_id)->count(),
+                        'student_count'    => \App\Models\Student::getClassroomStudentsQuery($batch->classroom_id)->count(),
+                        'is_open_elective' => str_contains((string)$batch->classroom_id, '_OE'),
                         'roles'            => [],
                         'subjects'         => []
                     ];
@@ -2716,6 +2784,10 @@ class DataController extends Controller
                     }
                     if (!$batch) continue;
 
+                    if ($academicYear !== '' && $academicYear !== 'all' && !empty($sa->batchSubject->academic_year) && $sa->batchSubject->academic_year !== $academicYear) {
+                        continue;
+                    }
+
                     $subjectSem = (int) $sa->batchSubject->semester;
                     $currentSem = (int) $batch->current_semester;
                     
@@ -2747,7 +2819,8 @@ class DataController extends Controller
                             'current_semester' => $batch->current_semester,
                             'branch'           => $batch->branch,
                             'scheme'           => $isR26 ? 'R2026' : (str_contains($batch->classroom_id, '2026') ? 'R2026' : 'R2021'),
-                            'student_count'    => \App\Models\Student::where('classroom_id', $batch->classroom_id)->count(),
+                            'student_count'    => \App\Models\Student::getClassroomStudentsQuery($batch->classroom_id)->count(),
+                            'is_open_elective' => str_contains((string)$batch->classroom_id, '_OE'),
                             'roles'            => [],
                             'subjects'         => []
                         ];
@@ -2821,7 +2894,21 @@ class DataController extends Controller
                 $b['subject_semesters'] = array_values(array_unique(array_column($b['subjects'], 'semester')));
             }
 
-            return response()->json(['status' => 'SUCCESS', 'batches' => $finalBatches]);
+            $availableYears = \DB::table('batch_subjects')
+                ->whereNotNull('academic_year')
+                ->distinct()
+                ->orderBy('academic_year', 'desc')
+                ->pluck('academic_year')
+                ->values()
+                ->all();
+            $activeYear = \DB::table('system_settings')->where('key', 'active_academic_year')->value('value') ?: '2026-2027';
+
+            return response()->json([
+                'status' => 'SUCCESS',
+                'batches' => $finalBatches,
+                'available_academic_years' => $availableYears,
+                'active_academic_year' => $activeYear,
+            ]);
         } catch (\Exception $e) {
             return response()->json(['status' => 'ERROR', 'message' => $e->getMessage()]);
         }

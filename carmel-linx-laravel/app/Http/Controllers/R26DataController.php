@@ -42,6 +42,8 @@ class R26DataController extends Controller
         $currentBranch = $branch;
 
         $filterStatus = $request->query('status', 'active');
+        $semesterView = $request->query('semester_view', 'current');
+        $academicYear = trim((string)$request->query('academic_year', 'all'));
 
         try {
             $query = R26ClassManagement::where('branch', strtoupper($currentBranch));
@@ -54,7 +56,7 @@ class R26DataController extends Controller
 
             $batches = $query->orderBy('batch_year', 'desc')
                 ->get()
-                ->map(function ($cls) {
+                ->map(function ($cls) use ($semesterView, $academicYear) {
                     $tutorName  = null;
                     $mentorName = null;
 
@@ -67,14 +69,18 @@ class R26DataController extends Controller
                         $mentorName = $mentor ? $mentor->name : null;
                     }
 
-                    $studentCount = Student::getClassroomStudentsQuery($cls->classroom_id)->count();
+                    $curSem = (int)($cls->current_semester ?: 1);
+                    $activeSem = ($semesterView === 'previous') ? max(1, $curSem - 1) : $curSem;
 
-                    $activeSem = $cls->current_semester ?: 1;
+                    $studentCount = Student::getClassroomStudentsQuery($cls->classroom_id, $activeSem)->count();
                     
                     // Note: R26 subjects can be loaded differently later if needed. For now, fetch from regular batch_subjects if they exist.
-                    $subjects = \App\Models\BatchSubject::where('classroom_id', $cls->classroom_id)
-                        ->where('semester', $activeSem)
-                        ->get()
+                    $subjQuery = \App\Models\BatchSubject::where('classroom_id', $cls->classroom_id)
+                        ->where('semester', $activeSem);
+                    if ($academicYear !== '' && $academicYear !== 'all') {
+                        $subjQuery->where('academic_year', $academicYear);
+                    }
+                    $subjects = $subjQuery->get()
                         ->map(function ($subj) {
                             $staffNames = \App\Models\SubjectStaffAssignment::where('batch_subject_id', $subj->id)
                                 ->join('staff_profiles', 'subject_staff_assignments.staff_mobile_no', '=', 'staff_profiles.mobile_no')
@@ -105,6 +111,7 @@ class R26DataController extends Controller
                         'mentor_name'       => $mentorName,
                         'student_count'     => $studentCount,
                         'current_semester'  => $cls->current_semester,
+                        'display_semester'  => $activeSem,
                         'subjects'          => $subjects,
                         'is_r26'            => true,
                     ];

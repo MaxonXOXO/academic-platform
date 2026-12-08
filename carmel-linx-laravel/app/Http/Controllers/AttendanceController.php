@@ -129,7 +129,7 @@ class AttendanceController extends Controller
         }
 
         // Fetch students ordered by roll number, then name
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->where(function($q) {
                 $q->where('status', 'Approved')->orWhere('status', 'Active');
             })
@@ -231,7 +231,7 @@ class AttendanceController extends Controller
 
         $batchSubject = BatchSubject::findOrFail($id);
 
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->where(function($q) {
                 $q->where('status', 'Approved')->orWhere('status', 'Active');
             })
@@ -308,7 +308,7 @@ class AttendanceController extends Controller
             'lab_batch_cutoff' => ($cutoffRoll !== null && $cutoffRoll !== '') ? (int)$cutoffRoll : null,
         ]);
 
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->where(function($q) {
                 $q->where('status', 'Approved')->orWhere('status', 'Active');
             })
@@ -1345,7 +1345,7 @@ class AttendanceController extends Controller
 
         // 2. Fetch Date-Wise Attendance Matrix
         $batchSubject = BatchSubject::findOrFail($batchSubjectId);
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->where(function($q) {
                 $q->where('status', 'Approved')->orWhere('status', 'Active');
             })

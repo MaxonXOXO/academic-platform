@@ -352,7 +352,7 @@
                 @elseif($oeRegDesk && $oeRegDesk->allottedCourse && !($oeSettingsDesk->is_released_to_hods ?? false))
                   <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-black uppercase tracking-wider">TRIAL ALLOTMENT ONLY (NOT FINAL)</span>
                 @elseif($oeRegDesk && $oeRegDesk->allottedCourse && ($oeSettingsDesk->is_released_to_hods ?? false))
-                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-black uppercase tracking-wider">ALLOTMENT CONFIRMED</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-black uppercase tracking-wider">FINAL ALLOTMENT</span>
                 @else
                   <span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] font-black uppercase tracking-wider animate-pulse">Registration Open</span>
                 @endif
@@ -373,8 +373,27 @@
                     </p>
                   </div>
                 @else
+                  @php
+                    $deskOptLabel = null;
+                    if ($oeRegDesk->allotted_course_id == $oeRegDesk->option_1_course_id) $deskOptLabel = 'Option 1';
+                    elseif ($oeRegDesk->allotted_course_id == $oeRegDesk->option_2_course_id) $deskOptLabel = 'Option 2';
+                    elseif ($oeRegDesk->allotted_course_id == $oeRegDesk->option_3_course_id) $deskOptLabel = 'Option 3';
+                    elseif ($oeRegDesk->allotted_course_id == $oeRegDesk->option_4_course_id) $deskOptLabel = 'Option 4';
+                    elseif ($oeRegDesk->allotted_course_id == $oeRegDesk->option_5_course_id) $deskOptLabel = 'Option 5';
+                    $deskAsOn = $oeSettingsDesk->released_at ? \Carbon\Carbon::parse($oeSettingsDesk->released_at)->format('d M Y') : now()->format('d M Y');
+                  @endphp
                   <p class="text-xs text-emerald-300 font-bold mt-1">
-                    Confirmed Subject: {{ $oeRegDesk->allottedCourse->course_title }} ({{ $oeRegDesk->allottedCourse->course_code }})
+                    FINAL ALLOTMENT - Open Elective: "{{ $oeRegDesk->allottedCourse->course_title }} ({{ $oeRegDesk->allottedCourse->course_code }})"
+                  </p>
+                  <p class="text-[11px] text-emerald-200/90 mt-0.5">
+                    @if($deskOptLabel)
+                      <strong>Allotted Option:</strong> {{ $deskOptLabel }}
+                    @elseif($oeRegDesk->allocation_source === 'admin_unregistered_allot' || !$oeRegDesk->hasAllFiveOptions())
+                      <span class="text-amber-300 font-bold">Status: Unregistered (Allotted by Admin)</span>
+                    @else
+                      <strong>Allotted by Admin</strong>
+                    @endif
+                    &bull; As on {{ $deskAsOn }}
                   </p>
                 @endif
               @elseif($oeRegDesk)

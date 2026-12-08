@@ -65,7 +65,7 @@ class R21VirtualClassroomSeminarController extends Controller
         );
 
         // Enrolled Students Query
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no', 'academic_status']);
 
@@ -1170,7 +1170,7 @@ class R21VirtualClassroomSeminarController extends Controller
             $classroom = DB::table('r26_class_management')->where('classroom_id', $batchSubject->classroom_id)->first();
         }
 
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no']);
 
@@ -1481,7 +1481,7 @@ class R21VirtualClassroomSeminarController extends Controller
         $batchSubject = BatchSubject::findOrFail($subjectId);
         $courseFile = CourseFile::firstOrCreate(['batch_subject_id' => $subjectId]);
 
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no']);
 

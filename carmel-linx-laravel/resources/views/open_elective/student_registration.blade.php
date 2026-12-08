@@ -93,7 +93,20 @@
             <span>&bull;</span>
             <span>Course Code: <strong class="text-cyan-400 font-mono">{{ $existingReg->allottedCourse->course_code }}</strong></span>
           </div>
+          @php
+            $matchedOpt = null;
+            if ($existingReg->allotted_course_id == $existingReg->option_1_course_id) $matchedOpt = 'Option 1';
+            elseif ($existingReg->allotted_course_id == $existingReg->option_2_course_id) $matchedOpt = 'Option 2';
+            elseif ($existingReg->allotted_course_id == $existingReg->option_3_course_id) $matchedOpt = 'Option 3';
+            elseif ($existingReg->allotted_course_id == $existingReg->option_4_course_id) $matchedOpt = 'Option 4';
+            elseif ($existingReg->allotted_course_id == $existingReg->option_5_course_id) $matchedOpt = 'Option 5';
+          @endphp
           <p class="text-xs text-emerald-300/80 pt-1">
+            @if($matchedOpt)
+              Allotted as per your <strong>{{ $matchedOpt }}</strong> preference (FCFS).
+            @elseif($existingReg->allocation_source === 'admin_unregistered_allot' || !$existingReg->hasAllFiveOptions())
+              <span class="text-amber-300 font-bold">Status: Unregistered</span> — Allotted to this course by the Admin/Principal based on seat availability.
+            @endif
             You are officially enrolled in this multi-branch theory classroom for Semester 6. Attendance and CIA marks will be maintained by Department of {{ $existingReg->allottedCourse->offering_branch_full }}.
           </p>
         </div>

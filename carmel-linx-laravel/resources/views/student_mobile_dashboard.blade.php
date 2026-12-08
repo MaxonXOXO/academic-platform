@@ -440,13 +440,17 @@
                         <span class="badge px-2.5 py-1 rounded-pill" style="background: rgba(6, 182, 212, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); font-size: 0.68rem; font-weight: 800;">
                             <i class="fa-solid fa-graduation-cap me-1"></i> SEMESTER 6 REV 2021
                         </span>
-                        @if($oeReg && $oeReg->allottedCourse && !($oeSettings->is_released_to_hods ?? false))
+                        @if($oeReg && $oeReg->is_internship_exempt)
+                        <span class="badge bg-warning bg-opacity-20 text-warning border border-warning border-opacity-40" style="font-size: 0.65rem; font-weight: 800;">
+                            <i class="fa-solid fa-briefcase me-1"></i> INTERNSHIP EXEMPTED
+                        </span>
+                        @elseif($oeReg && $oeReg->allottedCourse && !($oeSettings->is_released_to_hods ?? false))
                         <span class="badge bg-warning bg-opacity-20 text-warning border border-warning border-opacity-40" style="font-size: 0.65rem; font-weight: 800;">
                             <i class="fa-solid fa-triangle-exclamation me-1"></i> TRIAL ALLOTMENT ONLY
                         </span>
                         @elseif($oeReg && $oeReg->allottedCourse && ($oeSettings->is_released_to_hods ?? false))
                         <span class="badge bg-success bg-opacity-20 text-success border border-success border-opacity-40" style="font-size: 0.65rem; font-weight: 800;">
-                            <i class="fa-solid fa-circle-check me-1"></i> CONFIRMED
+                            <i class="fa-solid fa-circle-check me-1"></i> FINAL ALLOTMENT
                         </span>
                         @else
                         <span class="badge bg-danger bg-opacity-20 text-rose-300 border border-danger border-opacity-30" style="font-size: 0.68rem; font-weight: 800;">
@@ -455,7 +459,13 @@
                         @endif
                     </div>
                     <h6 class="fw-bold text-white mb-1" style="font-size: 0.92rem;">Open Elective Course Registration</h6>
-                    @if($oeReg && $oeReg->allottedCourse)
+                    @if($oeReg && $oeReg->is_internship_exempt)
+                        <div class="p-2.5 rounded-3 mb-2.5" style="background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45);">
+                            <div class="fw-bold text-warning" style="font-size: 0.76rem;">
+                                Exempted from Semester 6 Open Elective due to Industrial Internship.
+                            </div>
+                        </div>
+                    @elseif($oeReg && $oeReg->allottedCourse)
                         @if(!($oeSettings->is_released_to_hods ?? false))
                         <div class="p-2.5 rounded-3 mb-2.5" style="background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45);">
                             <div class="fw-bold text-warning mb-1" style="font-size: 0.78rem;">
@@ -466,9 +476,29 @@
                             </div>
                         </div>
                         @else
+                        @php
+                            $mobOptLabel = null;
+                            if ($oeReg->allotted_course_id == $oeReg->option_1_course_id) $mobOptLabel = 'Option 1';
+                            elseif ($oeReg->allotted_course_id == $oeReg->option_2_course_id) $mobOptLabel = 'Option 2';
+                            elseif ($oeReg->allotted_course_id == $oeReg->option_3_course_id) $mobOptLabel = 'Option 3';
+                            elseif ($oeReg->allotted_course_id == $oeReg->option_4_course_id) $mobOptLabel = 'Option 4';
+                            elseif ($oeReg->allotted_course_id == $oeReg->option_5_course_id) $mobOptLabel = 'Option 5';
+                            $mobAsOn = $oeSettings->released_at ? \Carbon\Carbon::parse($oeSettings->released_at)->format('d M Y') : now()->format('d M Y');
+                        @endphp
                         <div class="p-2.5 rounded-3 mb-2.5" style="background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.45);">
                             <div class="fw-bold text-success" style="font-size: 0.78rem;">
-                                Allotted Subject: {{ $oeReg->allottedCourse->course_title }} ({{ $oeReg->allottedCourse->course_code }})
+                                FINAL ALLOTMENT - Open Elective: "{{ $oeReg->allottedCourse->course_title }} ({{ $oeReg->allottedCourse->course_code }})"
+                            </div>
+                            <div class="mt-1 d-flex flex-wrap align-items-center gap-2" style="font-size: 0.7rem; color: #a7f3d0;">
+                                @if($mobOptLabel)
+                                    <span><strong>Allotted Option:</strong> {{ $mobOptLabel }}</span>
+                                @elseif($oeReg->allocation_source === 'admin_unregistered_allot' || !$oeReg->hasAllFiveOptions())
+                                    <span style="color: #fde68a;"><strong>Status:</strong> Unregistered (Allotted by Admin)</span>
+                                @else
+                                    <span><strong>Allotted by Admin</strong></span>
+                                @endif
+                                <span>&bull;</span>
+                                <span>As on {{ $mobAsOn }}</span>
                             </div>
                         </div>
                         @endif

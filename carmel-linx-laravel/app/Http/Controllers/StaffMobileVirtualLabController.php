@@ -66,7 +66,7 @@ class StaffMobileVirtualLabController extends Controller
         }
 
         // ── Students ───────────────────────────────────────────────────────────
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->where('status', 'Approved')
             ->orderByRaw('ISNULL(roll_no), roll_no ASC')
             ->orderBy('name', 'asc')

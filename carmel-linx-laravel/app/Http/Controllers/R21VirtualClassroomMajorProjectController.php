@@ -69,7 +69,7 @@ class R21VirtualClassroomMajorProjectController extends Controller
         );
 
         // Fetch students enrolled
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no', 'academic_status']);
 
@@ -806,7 +806,7 @@ class R21VirtualClassroomMajorProjectController extends Controller
         $settings = is_array($courseFile->attainment_settings) ? $courseFile->attainment_settings : (json_decode($courseFile->attainment_settings ?? '[]', true) ?: []);
         $eseConfig = array_merge(AttainmentService::getDefaultEseConfig('Project', 'REV2021'), $settings['ese_config'] ?? []);
 
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no']);
 
@@ -991,7 +991,7 @@ class R21VirtualClassroomMajorProjectController extends Controller
         $settings = is_array($courseFile->attainment_settings) ? $courseFile->attainment_settings : (json_decode($courseFile->attainment_settings ?? '[]', true) ?: []);
         $eseConfig = array_merge(AttainmentService::getDefaultEseConfig('Project', 'REV2021'), $settings['ese_config'] ?? []);
 
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no']);
 
@@ -1187,7 +1187,7 @@ class R21VirtualClassroomMajorProjectController extends Controller
             'exam_date' => date('d-m-Y')
         ];
 
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no']);
 

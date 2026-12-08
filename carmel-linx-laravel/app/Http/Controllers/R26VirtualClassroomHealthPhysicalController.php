@@ -45,7 +45,7 @@ class R26VirtualClassroomHealthPhysicalController extends Controller
         }
 
         // Enrolled Students Query
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no', 'academic_status']);
 
@@ -373,7 +373,7 @@ class R26VirtualClassroomHealthPhysicalController extends Controller
     {
         $batchSubject = BatchSubject::findOrFail($subjectId);
         $classroom = R26ClassManagement::where('classroom_id', $batchSubject->classroom_id)->first();
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get();
         if ($students->isEmpty()) {

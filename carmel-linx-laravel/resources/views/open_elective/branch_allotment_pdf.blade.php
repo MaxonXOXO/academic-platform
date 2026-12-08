@@ -207,7 +207,7 @@
           <td class="meta-label">Parent Branch</td>
           <td class="meta-val bold">{{ $report['branch_full'] }} ({{ $report['branch'] }})</td>
           <td class="meta-label">Total Students</td>
-          <td class="meta-val bold">{{ $report['total_students'] }} (Allotted: {{ $report['allotted_count'] }}@if($report['unallotted_count'] > 0), Pending: {{ $report['unallotted_count'] }}@endif)</td>
+          <td class="meta-val bold">{{ $report['total_students'] }} (Allotted: {{ $report['allotted_count'] }}@if(($report['exempt_count'] ?? 0) > 0), Internship: {{ $report['exempt_count'] }}@endif @if($report['unallotted_count'] > 0), Pending: {{ $report['unallotted_count'] }}@endif)</td>
         </tr>
         <tr>
           <td class="meta-label">Class Tutor</td>
@@ -250,6 +250,16 @@
               <td colspan="6" class="center">No courses allotted yet for {{ $report['branch'] }}.</td>
             </tr>
           @endforelse
+          @if(($report['exempt_count'] ?? 0) > 0)
+            <tr style="background:#fffbeb;">
+              <td class="center">{{ count($report['course_summary']) + 1 }}</td>
+              <td class="center mono bold">INTERN</td>
+              <td class="bold" style="color:#b45309;">Industrial Internship (Exempted from Open Elective)</td>
+              <td class="center"><span class="badge-dept" style="background:#fef3c7;color:#92400e;">{{ $report['branch'] }}</span></td>
+              <td>Removed from OE Allotment</td>
+              <td class="center bold" style="color:#b45309;">{{ $report['exempt_count'] }}</td>
+            </tr>
+          @endif
         </tbody>
       </table>
 
@@ -277,14 +287,18 @@
               <td class="mono">{{ $reg->sbte_reg_no }}</td>
               <td class="bold">{{ strtoupper($reg->student_name) }}</td>
               <td>
-                @if($course)
+                @if($reg->is_internship_exempt)
+                  <span style="display:inline-block;padding:2px 6px;border-radius:3px;font-size:8px;font-weight:bold;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;">INTERNSHIP (Removed from OE)</span>
+                @elseif($course)
                   <span class="mono bold">{{ $course->course_code }}</span> &ndash; {{ $course->course_title }}
                 @else
                   <span class="badge-unallotted">NOT ALLOTTED</span>
                 @endif
               </td>
               <td class="center">
-                @if($course)
+                @if($reg->is_internship_exempt)
+                  <span class="badge-dept" style="background:#fef3c7;color:#92400e;">INTERN</span>
+                @elseif($course)
                   <span class="badge-dept">{{ $course->offering_branch }}</span>
                 @else
                   -

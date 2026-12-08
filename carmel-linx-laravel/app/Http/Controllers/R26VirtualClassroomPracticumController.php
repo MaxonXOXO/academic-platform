@@ -71,7 +71,7 @@ class R26VirtualClassroomPracticumController extends Controller
         }
 
         // Enrolled Students Query
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no', 'academic_status']);
 
@@ -1244,7 +1244,7 @@ class R26VirtualClassroomPracticumController extends Controller
         $batchSubject = BatchSubject::findOrFail($subjectId);
         $practicumCourseFile = R26PracticumCourseFile::where('batch_subject_id', $subjectId)->firstOrFail();
         
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get();
 
@@ -1351,7 +1351,7 @@ class R26VirtualClassroomPracticumController extends Controller
         // Real-time evaluation of generated system components
         $hasSyllabus = !empty($practicumCourseFile->syllabus_pdf_path);
         $hasLessonPlan = LessonPlan::where('batch_subject_id', $subjectId)->exists();
-        $studentCount = Student::getClassroomStudentsQuery($batchSubject->classroom_id)->count();
+        $studentCount = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)->count();
         $hasAttendance = \DB::table('student_attendance')->where('subject_code', $batchSubject->subject_code)->exists();
         $hasExpEval = \DB::table('r26_practicum_experiment_evaluations')->where('batch_subject_id', $subjectId)->exists();
         $hasSeriesTheory = \DB::table('r26_practicum_series_theory')->where('batch_subject_id', $subjectId)->exists();
@@ -1446,8 +1446,7 @@ class R26VirtualClassroomPracticumController extends Controller
         $semester = $batchSubject->semester;
 
         // Fetch timetable data from storage
-        $cleanId = preg_replace('/[^a-zA-Z0-9_-]/', '', $classroomId);
-        $path = storage_path("app/timetables/{$cleanId}.json");
+        $path = \App\Http\Controllers\DataController::resolveTimetablePath($classroomId, (int)$semester);
         $timetableData = file_exists($path) ? (json_decode(file_get_contents($path), true) ?: []) : [];
 
         // Fetch allocated subjects for this batch & semester with staff relations
@@ -2303,7 +2302,7 @@ class R26VirtualClassroomPracticumController extends Controller
         $lecturerName = $meta['lecturerName'];
 
         $practicumCourseFile = R26PracticumCourseFile::where('batch_subject_id', $subjectId)->firstOrFail();
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get();
 
@@ -2692,7 +2691,7 @@ class R26VirtualClassroomPracticumController extends Controller
         $lecturerName = $meta['lecturerName'];
 
         $practicumCourseFile = R26PracticumCourseFile::where('batch_subject_id', $subjectId)->firstOrFail();
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get();
 
@@ -2754,7 +2753,7 @@ class R26VirtualClassroomPracticumController extends Controller
         $lecturerName = $meta['lecturerName'];
 
         $practicumCourseFile = R26PracticumCourseFile::where('batch_subject_id', $subjectId)->firstOrFail();
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get();
 
@@ -3496,7 +3495,7 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
             $classroom = \App\Models\R26ClassManagement::where('classroom_id', $batchSubject->classroom_id)->first();
         }
 
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no']);
 
@@ -3623,7 +3622,7 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
             $classroom = \App\Models\R26ClassManagement::where('classroom_id', $batchSubject->classroom_id)->first();
         }
 
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no']);
 
@@ -3888,7 +3887,7 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
         $batchName = $meta['batchName'];
         $lecturerName = $meta['lecturerName'];
 
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no']);
 
@@ -4134,7 +4133,7 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
     public function getPracticumExperimentsLogs($subjectId)
     {
         $batchSubject = BatchSubject::findOrFail($subjectId);
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no']);
 
@@ -4409,7 +4408,7 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
         $lecturerName = $meta['lecturerName'];
 
         $practicumCourseFile = R26PracticumCourseFile::where('batch_subject_id', $subjectId)->firstOrFail();
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get();
 
@@ -4633,7 +4632,7 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
         $lecturerName = $meta['lecturerName'];
 
         $practicumCourseFile = R26PracticumCourseFile::where('batch_subject_id', $subjectId)->firstOrFail();
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get();
 
@@ -4769,7 +4768,7 @@ Return ONLY a valid JSON object matching the exact schema (do not include markdo
         $lecturerName = $meta['lecturerName'];
 
         $practicumCourseFile = R26PracticumCourseFile::where('batch_subject_id', $subjectId)->firstOrFail();
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get();
 

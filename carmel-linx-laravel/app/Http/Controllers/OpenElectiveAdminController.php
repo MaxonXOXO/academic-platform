@@ -1128,8 +1128,6 @@ class OpenElectiveAdminController extends Controller
         $branchReports = [];
         foreach ($targetBranches as $branch) {
             $registrations = OeRegistration::where('parent_branch', $branch)
-                ->where('is_internship_exempt', false)
-                ->whereNotNull('allotted_course_id')
                 ->with(['allottedCourse', 'option1Course', 'student'])
                 ->get()
                 ->sort(function ($a, $b) {
@@ -1164,9 +1162,9 @@ class OpenElectiveAdminController extends Controller
                 }
             }
 
-            // Group summary by allotted course
+            // Group summary by allotted course (active non-exempt students)
             $courseSummary = $registrations
-                ->filter(fn($r) => !empty($r->allotted_course_id) && $r->allottedCourse)
+                ->filter(fn($r) => !$r->is_internship_exempt && !empty($r->allotted_course_id) && $r->allottedCourse)
                 ->groupBy('allotted_course_id')
                 ->map(function ($group) {
                     $course = $group->first()->allottedCourse;
@@ -1182,7 +1180,9 @@ class OpenElectiveAdminController extends Controller
                 ->sortBy('offering_branch')
                 ->values();
 
-            $allottedCount = $registrations->whereNotNull('allotted_course_id')->count();
+            $exemptCount = $registrations->where('is_internship_exempt', true)->count();
+            $allottedCount = $registrations->where('is_internship_exempt', false)->whereNotNull('allotted_course_id')->count();
+            $unallottedCount = $registrations->where('is_internship_exempt', false)->whereNull('allotted_course_id')->count();
 
             $branchReports[] = [
                 'branch' => $branch,
@@ -1192,7 +1192,8 @@ class OpenElectiveAdminController extends Controller
                 'course_summary' => $courseSummary,
                 'total_students' => $registrations->count(),
                 'allotted_count' => $allottedCount,
-                'unallotted_count' => $registrations->count() - $allottedCount,
+                'exempt_count' => $exemptCount,
+                'unallotted_count' => $unallottedCount,
             ];
         }
 

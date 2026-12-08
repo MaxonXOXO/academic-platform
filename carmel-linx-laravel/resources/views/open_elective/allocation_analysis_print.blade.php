@@ -246,7 +246,7 @@
             <th style="width: 9%;">Seats</th>
             <th style="width: 10%;">Allotted</th>
             <th style="width: 10%;">1st Opt</th>
-            <th style="width: 11%;">Rollover</th>
+            <th style="width: 11%;">Alt. Options</th>
             <th style="width: 10%;">Vacant</th>
           </tr>
         </thead>
@@ -352,7 +352,7 @@
             <th>ME</th>
             <th style="background:#e0f2fe;">Total Allotted</th>
             <th style="background:#ecfdf5;">1st Option</th>
-            <th style="background:#eff6ff;">2nd+ / Override</th>
+            <th style="background:#eff6ff;">2nd–5th Option</th>
           </tr>
         </thead>
         <tbody>
@@ -391,22 +391,20 @@
           @forelse($students as $idx => $st)
             @php
               $src = $st->allocation_source ?? '';
-              $srcLabel = 'Allotted';
+              $srcLabel = 'FCFS';
               $srcClass = 'src-other';
-              if ($src === 'option_1_fcfs') {
+              if ($src === 'option_1_fcfs' || $st->allotted_course_id == $st->option_1_course_id) {
                 $srcLabel = '1st Opt';
                 $srcClass = 'src-opt1';
-              } elseif ($src === 'option_2_rollover') {
+              } elseif ($src === 'option_2_rollover' || $st->allotted_course_id == $st->option_2_course_id) {
                 $srcLabel = '2nd Opt';
                 $srcClass = 'src-opt2';
-              } elseif ($src === 'option_3_rollover') {
+              } elseif ($src === 'option_3_rollover' || $st->allotted_course_id == $st->option_3_course_id) {
                 $srcLabel = '3rd Opt';
-              } elseif ($src === 'option_4_rollover') {
+              } elseif ($src === 'option_4_rollover' || $st->allotted_course_id == $st->option_4_course_id) {
                 $srcLabel = '4th Opt';
-              } elseif ($src === 'option_5_rollover') {
+              } elseif ($src === 'option_5_rollover' || $st->allotted_course_id == $st->option_5_course_id) {
                 $srcLabel = '5th Opt';
-              } elseif ($src === 'admin_override') {
-                $srcLabel = 'Override';
               }
             @endphp
             <tr>

@@ -9,11 +9,40 @@ class BatchSubject extends Model
     protected $fillable = [
         'classroom_id',
         'semester',
+        'academic_year',
         'subject_code',
         'subject_name',
         'subject_type',
         'syllabus_revision_code'
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (BatchSubject $bs) {
+            if (empty($bs->academic_year) && !empty($bs->classroom_id)) {
+                $bs->academic_year = self::resolveAcademicYear($bs->classroom_id, (int)($bs->semester ?: 1));
+            }
+        });
+    }
+
+    public static function resolveAcademicYear(string $classroomId, int $semester): string
+    {
+        $batchYear = ClassManagement::where('classroom_id', $classroomId)->value('batch_year')
+            ?? R26ClassManagement::where('classroom_id', $classroomId)->value('batch_year');
+
+        if (!$batchYear && preg_match('/_(\d{4})_\d{4}/', $classroomId, $m)) {
+            $batchYear = (int)$m[1];
+        }
+
+        if ($batchYear) {
+            $startYear = (int)$batchYear + intdiv(max(1, $semester) - 1, 2);
+            return $startYear . '-' . ($startYear + 1);
+        }
+
+        return \Illuminate\Support\Facades\DB::table('system_settings')
+            ->where('key', 'active_academic_year')
+            ->value('value') ?: '2026-2027';
+    }
 
     public function classroom()
     {

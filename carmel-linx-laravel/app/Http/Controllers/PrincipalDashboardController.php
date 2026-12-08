@@ -109,7 +109,7 @@ class PrincipalDashboardController extends Controller
                     ->keyBy('period');
 
                 // Read timetable JSON file
-                $ttFile = storage_path("app/timetables/{$cIdClean}.json");
+                $ttFile = \App\Http\Controllers\DataController::resolveTimetablePath($classroom->classroom_id, (int)($classroom->current_semester ?? 1));
                 $ttData = [];
                 if (file_exists($ttFile)) {
                     $raw = json_decode(file_get_contents($ttFile), true);

@@ -59,7 +59,7 @@ class R26VirtualClassroomEnglishController extends Controller
             ->get(['id', 'classroom_id', 'subject_code', 'subject_name']);
 
         // Enrolled Students Query
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no', 'academic_status']);
 
@@ -843,7 +843,7 @@ class R26VirtualClassroomEnglishController extends Controller
             ?? ClassManagement::where('classroom_id', $batchSubject->classroom_id)->first();
         $englishCourseFile = R26EnglishCourseFile::firstOrCreate(['batch_subject_id' => $subjectId]);
 
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no']);
 

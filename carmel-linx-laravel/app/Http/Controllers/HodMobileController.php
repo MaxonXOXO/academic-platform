@@ -312,8 +312,7 @@ class HodMobileController extends Controller
             $isExamStopped = $isRev2021Sem || $isRev2026Sem1Stopped;
 
             if (!$isExamStopped && $classroom && !empty($classroom->classroom_id)) {
-                $cIdClean = preg_replace('/[^a-zA-Z0-9_-]/', '', $classroom->classroom_id);
-                $ttFile = storage_path("app/timetables/{$cIdClean}.json");
+                $ttFile = \App\Http\Controllers\DataController::resolveTimetablePath($classroom->classroom_id, (int)$sem);
                 if (file_exists($ttFile)) {
                     $rawTt = json_decode(file_get_contents($ttFile), true);
                     if ($rawTt) {

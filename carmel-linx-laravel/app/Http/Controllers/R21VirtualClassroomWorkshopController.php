@@ -58,7 +58,7 @@ class R21VirtualClassroomWorkshopController extends Controller
         }
 
         // Enrolled Students Query
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no', 'academic_status']);
 
@@ -742,7 +742,7 @@ class R21VirtualClassroomWorkshopController extends Controller
         $batchSubject = BatchSubject::findOrFail($subjectId);
         $courseFile = R21WorkshopCourseFile::firstOrCreate(['batch_subject_id' => $subjectId]);
         $classroom = ClassManagement::where('classroom_id', $batchSubject->classroom_id)->first();
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)->orderByRollOrName()->get();
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)->orderByRollOrName()->get();
         $allocations = R21WorkshopStudentAllocation::where('batch_subject_id', $subjectId)->get()->keyBy('reg_no');
         $workEvals = R21WorkshopWorkEvaluation::where('batch_subject_id', $subjectId)->get()->groupBy('reg_no')->map(fn($items) => $items->keyBy('section_name'));
         $sectionEvals = R21WorkshopSectionEvaluation::where('batch_subject_id', $subjectId)->get()->groupBy('reg_no')->map(fn($items) => $items->keyBy('section_name'));
@@ -770,7 +770,7 @@ class R21VirtualClassroomWorkshopController extends Controller
         $batchSubject = BatchSubject::findOrFail($subjectId);
         $courseFile = R21WorkshopCourseFile::firstOrCreate(['batch_subject_id' => $subjectId]);
         $classroom = ClassManagement::where('classroom_id', $batchSubject->classroom_id)->first();
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)->orderByRollOrName()->get();
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)->orderByRollOrName()->get();
         $allocations = R21WorkshopStudentAllocation::where('batch_subject_id', $subjectId)->get()->keyBy('reg_no');
         $workEvals = R21WorkshopWorkEvaluation::where('batch_subject_id', $subjectId)->get()->groupBy('reg_no')->map(fn($items) => $items->keyBy('section_name'));
         $sectionEvals = R21WorkshopSectionEvaluation::where('batch_subject_id', $subjectId)->get()->groupBy('reg_no')->map(fn($items) => $items->keyBy('section_name'));
@@ -807,7 +807,7 @@ class R21VirtualClassroomWorkshopController extends Controller
             $classroom = DB::table('r26_class_management')->where('classroom_id', $batchSubject->classroom_id)->first();
         }
 
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no', 'academic_status']);
 
@@ -1310,7 +1310,7 @@ class R21VirtualClassroomWorkshopController extends Controller
         $courseFile = R21WorkshopCourseFile::firstOrCreate(['batch_subject_id' => $subjectId]);
         $classroom = ClassManagement::where('classroom_id', $batchSubject->classroom_id)->first() 
             ?: DB::table('r26_class_management')->where('classroom_id', $batchSubject->classroom_id)->first();
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)->orderByRollOrName()->get();
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)->orderByRollOrName()->get();
         $allocations = R21WorkshopStudentAllocation::where('batch_subject_id', $subjectId)->get()->keyBy('reg_no');
         $batchAllocation = $courseFile->batch_allocation ?: [
             '1' => ['Fitting', 'Smithy', 'Welding'],
@@ -1346,7 +1346,7 @@ class R21VirtualClassroomWorkshopController extends Controller
         $courseFile = R21WorkshopCourseFile::firstOrCreate(['batch_subject_id' => $subjectId]);
         $classroom = ClassManagement::where('classroom_id', $batchSubject->classroom_id)->first()
             ?: DB::table('r26_class_management')->where('classroom_id', $batchSubject->classroom_id)->first();
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)->orderByRollOrName()->get();
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)->orderByRollOrName()->get();
         $allocations = R21WorkshopStudentAllocation::where('batch_subject_id', $subjectId)->get()->keyBy('reg_no');
         $batchAllocation = $courseFile->batch_allocation ?: [
             '1' => ['Fitting', 'Smithy', 'Welding'],
@@ -1434,7 +1434,7 @@ class R21VirtualClassroomWorkshopController extends Controller
         $courseFile = R21WorkshopCourseFile::firstOrCreate(['batch_subject_id' => $subjectId]);
         $classroom = ClassManagement::where('classroom_id', $batchSubject->classroom_id)->first()
             ?: DB::table('r26_class_management')->where('classroom_id', $batchSubject->classroom_id)->first();
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)->orderByRollOrName()->get();
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)->orderByRollOrName()->get();
         $allocations = R21WorkshopStudentAllocation::where('batch_subject_id', $subjectId)->get()->keyBy('reg_no');
         $batchAllocation = $courseFile->batch_allocation ?: [
             '1' => ['Fitting', 'Smithy', 'Welding'],
@@ -1465,7 +1465,7 @@ class R21VirtualClassroomWorkshopController extends Controller
         $courseFile = R21WorkshopCourseFile::firstOrCreate(['batch_subject_id' => $subjectId]);
         $classroom = ClassManagement::where('classroom_id', $batchSubject->classroom_id)->first()
             ?: DB::table('r26_class_management')->where('classroom_id', $batchSubject->classroom_id)->first();
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)->orderByRollOrName()->get();
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)->orderByRollOrName()->get();
         $allocations = R21WorkshopStudentAllocation::where('batch_subject_id', $subjectId)->get()->keyBy('reg_no');
         $batchAllocation = $courseFile->batch_allocation ?: [
             '1' => ['Fitting', 'Smithy', 'Welding'],

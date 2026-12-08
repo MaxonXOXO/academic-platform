@@ -189,7 +189,7 @@ class TutorController extends Controller
         $subjectCodes = $subjects->pluck('subject_code')->filter()->unique()->toArray();
 
         // 2. Fetch Students for this Classroom
-        $students = Student::getClassroomStudentsQuery($classroomId)
+        $students = Student::getClassroomStudentsQuery($classroomId, isset($semester) ? (int)$semester : null)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'roll_no', 'sbte_reg_no', 'phone', 'guardian_mobile', 'admission_type']);
 

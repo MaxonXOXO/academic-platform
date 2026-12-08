@@ -494,10 +494,17 @@
               <h3 class="text-sm font-bold text-slate-200 text-lg">Batch & Class Management ({{ session('userBranch') }})</h3>
               <p class="text-sm text-slate-400 mt-0.5">Create admission-year batches, assign a Tutor (class teacher) and Mentor for each batch.<br>Students auto-assign on registration.</p>
             </div>
-            <div class="flex items-center gap-4 ml-auto">
+            <div class="flex flex-wrap items-center gap-2.5 ml-auto">
             <div class="flex bg-slate-900 rounded-xl p-1 border border-slate-800">
-              <button id="btnHodFilterActive" onclick="loadBatches('active')" class="px-4 py-1.5 rounded-lg text-sm font-bold transition-premium bg-violet-600/20 text-violet-400 text-sm">Current Batches</button>
-              <button id="btnHodFilterHistorical" onclick="loadBatches('historical')" class="px-4 py-1.5 rounded-lg text-sm font-bold transition-premium text-slate-500 hover:text-slate-300 text-sm">Previous Batches</button>
+              <button id="btnHodFilterActive" onclick="loadBatches('active')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-premium bg-violet-600/20 text-violet-400">Active Batches</button>
+              <button id="btnHodFilterHistorical" onclick="loadBatches('historical')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-premium text-slate-500 hover:text-slate-300" title="Show passed-out / graduated batches (above S6)">Graduated Batches</button>
+            </div>
+            <select id="hodAcademicYearFilter" onchange="loadBatches(currentBatchFilter)" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-200 focus:outline-none focus:border-violet-500">
+              <option value="all">All Academic Years</option>
+            </select>
+            <div class="flex bg-slate-900 rounded-xl p-1 border border-slate-800" title="Switch between Current Even Semester (S2/S4/S6) and Previous Odd Semester (S1/S3/S5) subjects">
+              <button id="btnHodSemCurrent" onclick="setHodSemesterView('current')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-premium bg-blue-600/20 text-blue-300">Current Sem (S2/S4/S6)</button>
+              <button id="btnHodSemPrevious" onclick="setHodSemesterView('previous')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-premium text-slate-500 hover:text-slate-300">Previous Sem (S1/S3/S5)</button>
             </div>
             @if($isPrincipalMode)
             <a href="/dashboard/principal/today-timetable" target="_blank" class="px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white rounded-xl text-sm font-bold transition-premium cursor-pointer flex items-center gap-1.5 shadow-lg shadow-indigo-500/10 no-underline text-xs">
@@ -517,6 +524,23 @@
         <!-- Batch Cards Grid -->
         <div id="batchCardsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <!-- rendered by JS -->
+        </div>
+
+        <!-- Separate Semester 6 Open Elective (Multi-Branch) Section -->
+        <div id="oeBatchSection" class="hidden mt-8 pt-6 border-t border-slate-800/70 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-cyan-300 flex items-center gap-2">
+                <span class="material-symbols-rounded text-cyan-400">hub</span>
+                Semester 6 &bull; Open Elective Classroom (Multi-Branch)
+              </h3>
+              <p class="text-xs text-slate-400 mt-0.5">Dedicated multi-branch Sem 6 Open Elective classroom kept separate from regular home-branch batches.</p>
+            </div>
+            <a href="/hod/open-elective" class="px-3.5 py-2 rounded-xl bg-cyan-600/20 hover:bg-cyan-600 text-cyan-300 hover:text-white border border-cyan-500/40 text-xs font-bold flex items-center gap-1.5 no-underline transition-premium">
+              <span class="material-symbols-rounded text-sm">open_in_new</span> Open Elective Desk
+            </a>
+          </div>
+          <div id="oeBatchCardsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
         </div>
 
         <!-- Empty state -->
@@ -1589,6 +1613,7 @@
     let activePanel = "batches";
     let selectedUserForReset = null;
     let activeBatchId = null;
+    let activeBatchSemester = 1;
     let deptStaffCache = [];
     let selectedHodCiaClassroom = null;
     let selectedHodCiaSemester = null;
@@ -2315,6 +2340,21 @@
     }
 
     let currentBatchFilter = 'active';
+    let currentHodSemesterView = 'current';
+
+    function setHodSemesterView(view) {
+      currentHodSemesterView = view;
+      const curBtn = document.getElementById('btnHodSemCurrent');
+      const prevBtn = document.getElementById('btnHodSemPrevious');
+      if (view === 'previous') {
+        if (prevBtn) prevBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-premium bg-amber-600/25 text-amber-300';
+        if (curBtn) curBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-premium text-slate-500 hover:text-slate-300';
+      } else {
+        if (curBtn) curBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-premium bg-blue-600/20 text-blue-300';
+        if (prevBtn) prevBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-premium text-slate-500 hover:text-slate-300';
+      }
+      loadBatches(currentBatchFilter);
+    }
 
     function loadBatches(status = 'active') {
       currentBatchFilter = status;
@@ -2339,11 +2379,21 @@
         document.getElementById('btnHodFilterActive').className = 'px-4 py-1.5 rounded-lg text-sm font-bold transition-premium text-slate-500 hover:text-slate-300';
       }
 
-      const p1 = fetch(`/api/hod/batches?status=${status}`).then(r => r.json()).catch(() => ({status: 'ERROR', batches: []}));
-      const p2 = fetch(`/api/r26/hod/batches?status=${status}`).then(r => r.json()).catch(() => ({status: 'ERROR', batches: []}));
+      const ay = document.getElementById('hodAcademicYearFilter')?.value || 'all';
+      const p1 = fetch(`/api/hod/batches?status=${status}&semester_view=${currentHodSemesterView}&academic_year=${encodeURIComponent(ay)}`).then(r => r.json()).catch(() => ({status: 'ERROR', batches: []}));
+      const p2 = fetch(`/api/r26/hod/batches?status=${status}&semester_view=${currentHodSemesterView}&academic_year=${encodeURIComponent(ay)}`).then(r => r.json()).catch(() => ({status: 'ERROR', batches: []}));
 
       Promise.all([p1, p2])
         .then(([res1, res2]) => {
+          const aySelect = document.getElementById('hodAcademicYearFilter');
+          if (aySelect && Array.isArray(res1.available_academic_years) && aySelect.options.length <= 1) {
+            res1.available_academic_years.forEach(yr => {
+              const opt = document.createElement('option');
+              opt.value = yr;
+              opt.textContent = `AY ${yr}` + (yr === res1.active_academic_year ? ' (Current)' : '');
+              aySelect.appendChild(opt);
+            });
+          }
           grid.innerHTML = '';
           let b1 = (res1.status === 'SUCCESS' && Array.isArray(res1.batches)) ? res1.batches : [];
           let b2 = (res2.status === 'SUCCESS' && Array.isArray(res2.batches)) ? res2.batches : [];
@@ -2363,17 +2413,30 @@
 
           if (combined.length === 0) {
             empty.classList.remove('hidden');
-            return;
+          } else {
+            combined.forEach(batch => renderBatchCard(batch, 'batchCardsGrid'));
           }
-          combined.forEach(batch => renderBatchCard(batch));
+
+          const oeSection = document.getElementById('oeBatchSection');
+          const oeGrid = document.getElementById('oeBatchCardsGrid');
+          const oeBatches = (res1.status === 'SUCCESS' && Array.isArray(res1.oe_batches)) ? res1.oe_batches : [];
+          if (oeSection && oeGrid) {
+            oeGrid.innerHTML = '';
+            if (status === 'active' && oeBatches.length > 0) {
+              oeSection.classList.remove('hidden');
+              oeBatches.forEach(batch => renderBatchCard(batch, 'oeBatchCardsGrid'));
+            } else {
+              oeSection.classList.add('hidden');
+            }
+          }
         })
         .catch(() => {
           grid.innerHTML = `<div class="col-span-full p-8 text-center text-red-400 font-bold text-sm">Failed to load batches.</div>`;
         });
     }
 
-    function renderBatchCard(batch) {
-      const grid = document.getElementById('batchCardsGrid');
+    function renderBatchCard(batch, targetGridId = 'batchCardsGrid') {
+      const grid = document.getElementById(targetGridId);
       
       const wrapper = document.createElement('div');
       wrapper.className = 'space-y-3';
@@ -2440,7 +2503,7 @@
           <div class="flex-1 bg-slate-950/50 border border-slate-800/80 rounded-xl p-4 space-y-3 custom-scrollbar overflow-y-auto max-h-[220px]">
             <p class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-900 pb-2">
               <span class="material-symbols-rounded text-sm ${iconColorClass}">menu_book</span>
-              Active Subjects & Progress (S-${batch.current_semester || 1})
+              Active Subjects & Progress (S-${batch.display_semester || batch.current_semester || 1})
             </p>
             <div class="space-y-2">
               ${batch.subjects.map(subj => {
@@ -2477,7 +2540,7 @@
       } else {
         subjectsHtml = `
           <div class="flex-1 bg-slate-950/50 border border-slate-800/80 rounded-xl p-6 flex items-center justify-center text-center text-xs text-slate-500 italic">
-            No subjects assigned for Semester ${batch.current_semester || 1} yet.
+            No subjects assigned for Semester ${batch.display_semester || batch.current_semester || 1} yet.
           </div>
         `;
       }
@@ -2496,7 +2559,11 @@
                 <h4 class="font-bold text-xl ${yearColorClass}">Admission ${batch.batch_year}${isLetBatch ? ' (LET)' : ''}</h4>
                 <p class="text-xs text-slate-500">${batch.batch_year} – ${batch.batch_year + 3} ${isLetBatch ? 'Lateral Entry ' : ''}Batch</p>
               </div>
-              <div class="flex-shrink-0">
+              <div class="flex-shrink-0 flex items-center gap-1.5">
+                ${(batch.display_semester && batch.display_semester !== batch.current_semester)
+                  ? `<span class="px-2.5 py-1 bg-amber-600/20 border border-amber-500/40 text-amber-300 rounded-xl font-bold text-xs tracking-wide whitespace-nowrap">Viewing S-${batch.display_semester}</span>`
+                  : ''
+                }
                 ${(batch.current_semester || 1) > 6
                   ? `<span class="px-3 py-1 bg-emerald-600/20 border border-emerald-500/40 text-emerald-400 rounded-xl font-bold text-sm tracking-wide flex items-center gap-1 select-none whitespace-nowrap"><span class="material-symbols-rounded" style="font-size:14px">school</span>Graduated</span>`
                   : `<span onclick="event.stopPropagation(); changeBatchSemesterPrompt('${batch.classroom_id}', ${batch.current_semester || 1})" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm tracking-wide cursor-pointer shadow-md select-none transition-premium whitespace-nowrap" title="Click to Change Batch Semester">S-${batch.current_semester || 1}</span>`
@@ -2690,6 +2757,7 @@
 
     function openBatchDetail(batch) {
       activeBatchId = batch.classroom_id;
+      activeBatchSemester = parseInt(batch.display_semester || batch.current_semester || 1, 10) || 1;
       switchBatchTab('tutorMentor'); // Reset to default tab
 
       document.getElementById('batchDetailTitle').innerText = `Batch ${batch.classroom_id}`;
@@ -2721,7 +2789,7 @@
       if (batch.tutor_mobile_no) document.getElementById('detailTutorSelect').value = batch.tutor_mobile_no;
       if (batch.mentor_mobile_no) document.getElementById('detailMentorSelect').value = batch.mentor_mobile_no;
       const semSelect = document.getElementById('modalSubjectSemester');
-      if (semSelect) semSelect.value = batch.current_semester || 1;
+      if (semSelect) semSelect.value = batch.display_semester || batch.current_semester || 1;
 
       // Load roster
       loadBatchRoster(batch.classroom_id);
@@ -3109,12 +3177,13 @@
       
       toggleTimetableEdit(false);
 
-      fetch(`/api/hod/batches/${encodeURIComponent(activeBatchId)}/subjects`)
+      const targetSem = activeBatchSemester || parseInt(document.getElementById('modalSubjectSemester')?.value || '1', 10) || 1;
+      fetch(`/api/hod/batches/${encodeURIComponent(activeBatchId)}/subjects?semester=${targetSem}`)
         .then(res => res.json())
         .then(data => {
           if (data.status === 'SUCCESS') {
             currentAllocatedSubjects = data.subjects || [];
-            return fetch(`/api/hod/batches/${encodeURIComponent(activeBatchId)}/timetable`);
+            return fetch(`/api/hod/batches/${encodeURIComponent(activeBatchId)}/timetable?semester=${targetSem}`);
           } else {
             throw new Error(data.message || 'Failed to load batch subjects');
           }
@@ -4018,7 +4087,8 @@
         });
       });
 
-      fetch(`/api/hod/batches/${encodeURIComponent(activeBatchId)}/timetable`, {
+      const targetSem = activeBatchSemester || parseInt(document.getElementById('modalSubjectSemester')?.value || '1', 10) || 1;
+      fetch(`/api/hod/batches/${encodeURIComponent(activeBatchId)}/timetable?semester=${targetSem}`, {
         method: 'POST',
         headers: getHeaders(),
         body: JSON.stringify(payload)

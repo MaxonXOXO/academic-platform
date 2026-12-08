@@ -1548,7 +1548,7 @@
           <td class="p-2 text-xs">${statusBadge}</td>
           <td class="p-2">
             ${user.type === 'student' ? `
-              <select onchange="updateAcademicStatusDirectly('${user.id}', this.value)" class="bg-slate-900 border border-slate-700 rounded-md px-1.5 py-0.5 text-[11px] outline-none focus:border-blue-500 font-semibold cursor-pointer ${
+              <select onchange="updateAcademicStatusDirectly('${user.id}', this.value, '${user.semester || 'S1'}')" class="bg-slate-900 border border-slate-700 rounded-md px-1.5 py-0.5 text-[11px] outline-none focus:border-blue-500 font-semibold cursor-pointer ${
                 user.academic_status === 'Active' ? 'text-green-400 border-green-500/20' :
                 user.academic_status === 'Discontinued' ? 'text-amber-400 border-amber-500/20' :
                 'text-red-400 border-red-500/20'
@@ -1656,11 +1656,33 @@
       .catch(() => indicator.classList.add('hidden'));
     }
 
-    function updateAcademicStatusDirectly(regNo, newVal) {
+    function updateAcademicStatusDirectly(regNo, newVal, currentSem) {
       let note = prompt("Enter remarks / reason for changing enrollment status to " + newVal + " (optional):");
       if (note === null) {
         loadUsers(); // User clicked cancel, refresh to restore dropdown selection
         return;
+      }
+
+      const payload = { academic_status: newVal, status_notes: note };
+
+      if (newVal === 'Discontinued' || newVal === 'TC Issued') {
+        const curNum = parseInt(String(currentSem || '1').replace(/[^0-9]/g, ''), 10) || 1;
+        const defaultLastSem = Math.max(1, curNum - 1);
+        const lastSemInput = prompt(
+          "Last attended semester number (1 to 6):\nStudent and all their historical marks/attendance will remain intact up to that semester, and they will be excluded from newer semesters.",
+          String(defaultLastSem)
+        );
+        if (lastSemInput === null) {
+          loadUsers();
+          return;
+        }
+        const parsedSem = parseInt(String(lastSemInput).replace(/[^0-9]/g, ''), 10);
+        if (isNaN(parsedSem) || parsedSem < 1 || parsedSem > 6) {
+          showGlobalMessage('Invalid semester number. Please enter a number from 1 to 6.', true);
+          loadUsers();
+          return;
+        }
+        payload.semester = parsedSem;
       }
 
       const indicator = document.getElementById('loadingIndicator');
@@ -1669,7 +1691,7 @@
       fetch(`/api/student/update/${regNo}`, {
         method: 'POST',
         headers: getHeaders(),
-        body: JSON.stringify({ academic_status: newVal, status_notes: note })
+        body: JSON.stringify(payload)
       })
       .then(res => res.json())
       .then(data => {

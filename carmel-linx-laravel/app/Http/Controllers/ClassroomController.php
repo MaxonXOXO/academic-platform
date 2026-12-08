@@ -1503,7 +1503,7 @@ Syllabus Text:
         $lessonPlans = \App\Models\LessonPlan::where('batch_subject_id', $subjectId)->orderBy('day_no', 'asc')->orderBy('id', 'asc')->get();
         
         // Get enrolled students
-        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
                     ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no']);
         
         // Get marks and submissions if students exist
@@ -2863,7 +2863,7 @@ Return ONLY valid JSON matching this exact structure:
         $batchSubject = \App\Models\BatchSubject::find($subjectId);
         if (!$batchSubject) return response("Subject not found.", 404);
 
-        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
                     ->where('semester', $batchSubject->semester)
                     ->get(['reg_no', 'name', 'sbte_reg_no']);
         
@@ -3126,7 +3126,7 @@ Return ONLY valid JSON matching this exact structure:
         $batchSubject = \App\Models\BatchSubject::find($subjectId);
         if (!$batchSubject) return response("Subject not found.", 404);
 
-        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
                     ->where(function($q) use ($batchSubject) {
                         $q->where('semester', $batchSubject->semester)
                           ->orWhere('classroom_id', $batchSubject->classroom_id);
@@ -3213,7 +3213,7 @@ Return ONLY valid JSON matching this exact structure:
                 'batch_year' => '2021 - 2024'
             ];
 
-        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->where(function($q) use ($batchSubject) {
                 $q->where('semester', $batchSubject->semester)
                   ->orWhere('classroom_id', $batchSubject->classroom_id);
@@ -3558,7 +3558,7 @@ Return ONLY valid JSON matching this exact structure:
                 'batch_year' => '2025 - 2028'
             ];
 
-        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->where('semester', $batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no', 'academic_status', 'admission_type', 'date_of_joining']);
@@ -3819,7 +3819,7 @@ Return ONLY valid JSON matching this exact structure:
                 'batch_year' => '2025 - 2028'
             ];
 
-        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->where('semester', $batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, UPPER(name) ASC')
             ->get();
@@ -3952,7 +3952,7 @@ Return ONLY valid JSON matching this exact structure:
                 'current_semester' => $batchSubject->semester ?? 1
             ];
 
-        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->where('semester', $batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no', 'academic_status']);
@@ -4149,7 +4149,7 @@ Return ONLY valid JSON matching this exact structure:
             return response()->json(['status' => 'ERROR', 'message' => 'Subject not found'], 404);
         }
 
-        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no']);
 
@@ -4386,7 +4386,7 @@ Return ONLY valid JSON matching this exact structure:
         $batchSubject = \App\Models\BatchSubject::find($subjectId);
         if (!$batchSubject) return response()->json(['status' => 'ERROR', 'message' => 'Subject not found'], 404);
 
-        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no']);
 
@@ -4999,7 +4999,7 @@ Do not wrap it in markdown or add extra text. Return ONLY the raw JSON.";
         $batchSubject = \App\Models\BatchSubject::find($subjectId);
         if (!$batchSubject) return response()->json(['status' => 'ERROR', 'message' => 'Subject not found.']);
 
-        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->where('semester', $batchSubject->semester)
             ->get(['reg_no', 'name', 'roll_no', 'sbte_reg_no']);
 
@@ -5213,7 +5213,7 @@ Do not wrap it in markdown or add extra text. Return ONLY the raw JSON.";
         $batchSubject = \App\Models\BatchSubject::find($subjectId);
         if (!$batchSubject) return response("Subject not found.", 404);
 
-        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no']);
 
         $allEvaluations = \App\Models\SeminarEvaluation::where('batch_subject_id', $subjectId)->get();
@@ -5288,7 +5288,7 @@ Do not wrap it in markdown or add extra text. Return ONLY the raw JSON.";
         // Synchronize conducted experiments with class logs and genuine marks
         \App\Http\Controllers\AttendanceController::syncPracticalExperimentsWithLogs($subjectId);
 
-        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->where('status', 'Approved')
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no']);
@@ -5785,7 +5785,7 @@ Do not wrap it in markdown or add extra text. Return ONLY the raw JSON.";
         // Synchronize conducted experiments with class logs and genuine marks
         \App\Http\Controllers\AttendanceController::syncPracticalExperimentsWithLogs($subjectId);
 
-        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->where('status', 'Approved')
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no']);
@@ -6553,7 +6553,7 @@ Do not wrap it in markdown or add extra text. Return ONLY the raw JSON.";
         $exp->save();
 
         // 2. Identify students in this batch or entire classroom
-        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->where('status', 'Approved')
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'roll_no']);
@@ -7464,7 +7464,7 @@ Do not wrap it in markdown or add extra text. Return ONLY the raw JSON.";
         $cleanedBatch = preg_replace('/^[A-Z]+_/', '', $batchSubject->classroom_id);
         $cleanedBatch = str_replace('_', ' - ', $cleanedBatch);
 
-        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = \App\Models\Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->where('status', 'Approved')
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no']);

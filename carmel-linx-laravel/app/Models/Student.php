@@ -125,7 +125,25 @@ class Student extends Model
         return $query->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC');
     }
 
-    public static function getClassroomStudentsQuery($classroomId)
+    /**
+     * Exclude students marked Discontinued / TC Issued whose last active semester
+     * is strictly before the target semester, while keeping them intact in their
+     * attended semesters (e.g. S1/S3/S5).
+     */
+    public function scopeForSemester($query, ?int $targetSemester)
+    {
+        if (!$targetSemester) {
+            return $query;
+        }
+
+        return $query->where(function ($q) use ($targetSemester) {
+            $q->whereNull('academic_status')
+              ->orWhereNotIn('academic_status', ['Discontinued', 'TC Issued'])
+              ->orWhere('semester', '>=', $targetSemester);
+        });
+    }
+
+    public static function getClassroomStudentsQuery($classroomId, ?int $targetSemester = null)
     {
         // Special Handling for Admission 2024 Open Elective Multi-Branch Classrooms
         if (str_contains($classroomId, '_OE') || str_starts_with($classroomId, 'OE_')) {
@@ -135,17 +153,23 @@ class Student extends Model
 
             if (!empty($oeStudentAdmNos)) {
                 return self::whereIn('adm_no', $oeStudentAdmNos)
+                    ->forSemester($targetSemester)
                     ->orderByRaw('UPPER(branch) ASC, UPPER(name) ASC');
             }
         }
 
         if (str_ends_with($classroomId, '_LET')) {
             $baseClassroomId = substr($classroomId, 0, -4);
+            $baseClassroom = ClassManagement::where('classroom_id', $baseClassroomId)->first()
+                ?? R26ClassManagement::where('classroom_id', $baseClassroomId)->first();
+            $effectiveSem = $targetSemester ?? ($baseClassroom->current_semester ?? null);
+
             return self::where('classroom_id', $baseClassroomId)
                 ->where(function($q) {
                     $q->where('reg_no', 'like', '%L')
                       ->orWhere('sbte_reg_no', 'like', '%L');
                 })
+                ->forSemester($effectiveSem ? (int)$effectiveSem : null)
                 ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC');
         }
 
@@ -154,6 +178,7 @@ class Student extends Model
 
         $branch = $classroom->branch ?? null;
         $batchYear = $classroom->batch_year ?? null;
+        $effectiveSem = $targetSemester ?? ($classroom->current_semester ?? null);
 
         return self::where(function($query) use ($classroomId, $branch, $batchYear) {
             $query->where('classroom_id', $classroomId)
@@ -167,6 +192,8 @@ class Student extends Model
                         ->where('admission_year', $batchYear);
                 });
             }
-        })->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC');
+        })
+        ->forSemester($effectiveSem ? (int)$effectiveSem : null)
+        ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC');
     }
 }

@@ -406,7 +406,8 @@ Route::middleware(['web'])->group(function () {
         }
         
         $userId = Session::get('userId');
-        $assignments = DB::table('subject_staff_assignments')
+        $termFilter = request()->query('term', 'current'); // 'current', 'previous', 'all'
+        $allAssignments = DB::table('subject_staff_assignments')
             ->join('batch_subjects', 'subject_staff_assignments.batch_subject_id', '=', 'batch_subjects.id')
             ->leftJoin('class_management', 'batch_subjects.classroom_id', '=', 'class_management.classroom_id')
             ->leftJoin('r26_class_management', 'batch_subjects.classroom_id', '=', 'r26_class_management.classroom_id')
@@ -417,14 +418,26 @@ Route::middleware(['web'])->group(function () {
                 'batch_subjects.subject_name',
                 'batch_subjects.subject_type',
                 'batch_subjects.semester',
+                'batch_subjects.academic_year',
                 'batch_subjects.classroom_id',
                 'batch_subjects.syllabus_revision_code',
                 DB::raw("COALESCE(class_management.branch, r26_class_management.branch) as branch"),
-                DB::raw("COALESCE(class_management.batch_year, r26_class_management.batch_year) as batch_year")
+                DB::raw("COALESCE(class_management.batch_year, r26_class_management.batch_year) as batch_year"),
+                DB::raw("COALESCE(class_management.current_semester, r26_class_management.current_semester, batch_subjects.semester) as current_semester")
             )
             ->get();
 
-        return noCacheView('demonstrator_dashboard', compact('assignments'));
+        $assignments = $allAssignments->filter(function ($a) use ($termFilter) {
+            if ($termFilter === 'previous') {
+                return (int)$a->semester < (int)$a->current_semester || (int)$a->current_semester > 6;
+            }
+            if ($termFilter === 'all') {
+                return true;
+            }
+            return (int)$a->semester === (int)$a->current_semester && (int)$a->current_semester <= 6;
+        })->values();
+
+        return noCacheView('demonstrator_dashboard', compact('assignments', 'termFilter'));
     });
 
     Route::get('/dashboard/tradeinstructor', function () {
@@ -1153,15 +1166,15 @@ Route::middleware(['web'])->group(function () {
         
         $timetables = [];
         foreach ($selectedBatches as $classroomId) {
-            $path = storage_path("app/timetables/" . preg_replace('/[^a-zA-Z0-9_-]/', '', $classroomId) . ".json");
+            $classroom = DB::table('r26_class_management')->where('classroom_id', $classroomId)->first()
+                ?? DB::table('class_management')->where('classroom_id', $classroomId)->first();
+            $sem = (int)($request->query('semester') ?: ($classroom->current_semester ?? 1));
+
+            $path = \App\Http\Controllers\DataController::resolveTimetablePath($classroomId, $sem);
             $data = [];
             if (file_exists($path)) {
                 $data = json_decode(file_get_contents($path), true);
             }
-
-            $classroom = DB::table('r26_class_management')->where('classroom_id', $classroomId)->first()
-                ?? DB::table('class_management')->where('classroom_id', $classroomId)->first();
-            $sem = $classroom ? ($classroom->current_semester ?? 1) : 1;
 
             $subjects = DB::table('batch_subjects')
                 ->where('classroom_id', $classroomId)
@@ -1645,10 +1658,26 @@ Route::middleware(['web'])->group(function () {
         if (is_dir($dir)) {
             $files = glob($dir . "/*.json");
             foreach ($files as $file) {
-                $classroomId = pathinfo($file, PATHINFO_FILENAME);
+                $rawName = pathinfo($file, PATHINFO_FILENAME);
+                $classroomId = $rawName;
+                $fileSem = null;
+                if (preg_match('/^(.+)_S(\d+)$/', $rawName, $m)) {
+                    $classroomId = $m[1];
+                    $fileSem = (int)$m[2];
+                }
                 
                 // Only load timetables belonging to HOD's department (starts with branch code)
                 if (stripos($classroomId, $branchCode . "_") !== 0) {
+                    continue;
+                }
+
+                $clsRec = DB::table('r26_class_management')->where('classroom_id', $classroomId)->first()
+                    ?? DB::table('class_management')->where('classroom_id', $classroomId)->first();
+                $curSem = $clsRec ? (int)($clsRec->current_semester ?? 1) : null;
+                if ($curSem && $fileSem !== null && $fileSem !== $curSem) {
+                    continue;
+                }
+                if ($curSem && $fileSem === null && (!in_array($curSem, [1, 3, 5], true) || file_exists(storage_path("app/timetables/{$classroomId}_S{$curSem}.json")))) {
                     continue;
                 }
 
@@ -1931,12 +1960,13 @@ Route::middleware(['web'])->group(function () {
         ]);
     });
 
-    Route::get('/api/hod/batches/{classroomId}/timetable', function ($classroomId) {
+    Route::get('/api/hod/batches/{classroomId}/timetable', function (Illuminate\Http\Request $request, $classroomId) {
         $role = Session::get('userRole');
         if (!$role || !in_array($role, ['HOD', 'Principal', 'Super_Admin', 'Admin', 'Chairman'])) {
             return response()->json(['status' => 'ERROR', 'message' => 'Unauthorized'], 403);
         }
-        $path = storage_path("app/timetables/" . preg_replace('/[^a-zA-Z0-9_-]/', '', $classroomId) . ".json");
+        $semester = $request->query('semester') ? (int)$request->query('semester') : null;
+        $path = \App\Http\Controllers\DataController::resolveTimetablePath($classroomId, $semester);
         if (file_exists($path)) {
             $data = json_decode(file_get_contents($path), true);
             return response()->json(['status' => 'SUCCESS', 'timetable' => $data]);
@@ -1953,7 +1983,8 @@ Route::middleware(['web'])->group(function () {
         if (!is_dir($dir)) {
             mkdir($dir, 0777, true);
         }
-        $path = $dir . "/" . preg_replace('/[^a-zA-Z0-9_-]/', '', $classroomId) . ".json";
+        $semester = $request->query('semester') ? (int)$request->query('semester') : null;
+        $path = \App\Http\Controllers\DataController::resolveTimetablePath($classroomId, $semester, true);
         file_put_contents($path, json_encode($request->all(), JSON_PRETTY_PRINT));
         return response()->json(['status' => 'SUCCESS', 'message' => 'Timetable saved successfully']);
     });

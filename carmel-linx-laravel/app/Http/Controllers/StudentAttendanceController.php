@@ -252,8 +252,7 @@ class StudentAttendanceController extends Controller
         $isExamTimetableStopped = in_array((int)$student->semester, [3, 5])
             || (date('Y-m-d') >= '2026-11-26' && ((int)$student->semester === 1 || str_contains((string)$student->classroom_id, '2026')));
         if (!$isExamTimetableStopped && $student->classroom_id) {
-            $cIdClean = preg_replace('/[^a-zA-Z0-9_-]/', '', $student->classroom_id);
-            $ttFile = storage_path("app/timetables/{$cIdClean}.json");
+            $ttFile = \App\Http\Controllers\DataController::resolveTimetablePath($student->classroom_id, (int)($student->semester ?? 1));
             if (file_exists($ttFile)) {
                 $rawTt = json_decode(file_get_contents($ttFile), true);
                 if ($rawTt) {

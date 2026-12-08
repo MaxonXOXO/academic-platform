@@ -53,7 +53,7 @@ class R21VirtualClassroomDrawingController extends Controller
         }
 
         // Enrolled Students Query
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get(['reg_no', 'name', 'sbte_reg_no', 'roll_no', 'academic_status']);
 
@@ -353,7 +353,7 @@ class R21VirtualClassroomDrawingController extends Controller
         $userId = Session::get('userId');
 
         $batchSubject = BatchSubject::findOrFail($subjectId);
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)->orderByRollOrName()->get();
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)->orderByRollOrName()->get();
         $attMap = $this->calculateAttendanceMap($batchSubject, $students, 15.0);
         $attEvals = R21DrawingAttendanceEvaluation::where('batch_subject_id', $subjectId)->get()->keyBy('reg_no');
         $sheetEvals = R21DrawingSheetEvaluation::where('batch_subject_id', $subjectId)->get()->groupBy('reg_no');
@@ -655,7 +655,7 @@ class R21VirtualClassroomDrawingController extends Controller
         }
 
         $batchSubject = BatchSubject::findOrFail($subjectId);
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)->orderByRollOrName()->get();
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)->orderByRollOrName()->get();
         $attMap = $this->calculateAttendanceMap($batchSubject, $students, 15.0);
 
         $attMax = 15.0;
@@ -735,7 +735,7 @@ class R21VirtualClassroomDrawingController extends Controller
     {
         $batchSubject = BatchSubject::findOrFail($subjectId);
         $courseFile = R21DrawingCourseFile::where('batch_subject_id', $subjectId)->first();
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)->orderByRollOrName()->get();
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)->orderByRollOrName()->get();
         $sheetEvals = R21DrawingSheetEvaluation::where('batch_subject_id', $subjectId)->get()->groupBy('reg_no');
         $practicalEvals = PracticalEvaluation::where('batch_subject_id', $subjectId)->get()->keyBy('reg_no');
         $sheets = $courseFile->parsed_sheets ?: [];
@@ -750,7 +750,7 @@ class R21VirtualClassroomDrawingController extends Controller
     {
         $batchSubject = BatchSubject::findOrFail($subjectId);
         $courseFile = R21DrawingCourseFile::where('batch_subject_id', $subjectId)->first();
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)->orderByRollOrName()->get();
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)->orderByRollOrName()->get();
         $seriesTests = R21DrawingSeriesTest::where('batch_subject_id', $subjectId)->get()->groupBy('reg_no');
 
         return view('r21_drawing.summative_test_print', compact('batchSubject', 'courseFile', 'students', 'seriesTests'));
@@ -764,7 +764,7 @@ class R21VirtualClassroomDrawingController extends Controller
         $batchSubject = BatchSubject::findOrFail($subjectId);
         $courseFile = R21DrawingCourseFile::where('batch_subject_id', $subjectId)->first();
         $classroom = ClassManagement::where('classroom_id', $batchSubject->classroom_id)->first();
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)->orderByRollOrName()->get();
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)->orderByRollOrName()->get();
 
         $sheetEvals = R21DrawingSheetEvaluation::where('batch_subject_id', $subjectId)->get()->groupBy('reg_no');
         $seriesTests = R21DrawingSeriesTest::where('batch_subject_id', $subjectId)->get()->groupBy('reg_no');
@@ -862,7 +862,7 @@ class R21VirtualClassroomDrawingController extends Controller
     {
         $userId = Session::get('userId');
         $batchSubject = BatchSubject::findOrFail($subjectId);
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)->get(['reg_no']);
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)->get(['reg_no']);
         $sheetEvals = R21DrawingSheetEvaluation::where('batch_subject_id', $subjectId)->get()->groupBy('reg_no');
 
         $continuousMax = 37.5;

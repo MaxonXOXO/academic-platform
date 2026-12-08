@@ -392,6 +392,12 @@
             <h3 class="text-base font-bold text-slate-200">My Assigned Lab Workspaces</h3>
             <p class="text-sm text-slate-400 mt-0.5">Select a lab subject to enter the shared virtual classroom to manage experiment logs and evaluation.</p>
           </div>
+          @php $activeTerm = $termFilter ?? 'current'; @endphp
+          <div class="flex bg-slate-900 border border-slate-800 p-1 rounded-xl gap-1">
+            <a href="/dashboard/demonstrator?term=current" class="px-3.5 py-1.5 rounded-lg text-xs font-bold no-underline {{ $activeTerm === 'current' ? 'bg-blue-600 text-white shadow' : 'text-slate-400 hover:text-slate-200' }}">Current Semester</a>
+            <a href="/dashboard/demonstrator?term=previous" class="px-3.5 py-1.5 rounded-lg text-xs font-bold no-underline {{ $activeTerm === 'previous' ? 'bg-amber-600 text-white shadow' : 'text-slate-400 hover:text-slate-200' }}">Previous Semesters</a>
+            <a href="/dashboard/demonstrator?term=all" class="px-3.5 py-1.5 rounded-lg text-xs font-bold no-underline {{ $activeTerm === 'all' ? 'bg-slate-700 text-white shadow' : 'text-slate-400 hover:text-slate-200' }}">All</a>
+          </div>
         </div>
 
         @php

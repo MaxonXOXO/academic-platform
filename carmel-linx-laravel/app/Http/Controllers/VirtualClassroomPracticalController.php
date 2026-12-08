@@ -52,7 +52,7 @@ class VirtualClassroomPracticalController extends Controller
         }
 
         // Fetch students enrolled in this classroom
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get();
 
@@ -1009,7 +1009,7 @@ class VirtualClassroomPracticalController extends Controller
     {
         $batchSubject = BatchSubject::with(['classroom', 'courseFile'])->findOrFail($batchSubjectId);
 
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get();
 
@@ -1301,7 +1301,7 @@ class VirtualClassroomPracticalController extends Controller
         // Reconcile and sync practical experiment conducted dates against class logs and graded marks
         AttendanceController::syncPracticalExperimentsWithLogs($batchSubjectId);
 
-        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get();
 

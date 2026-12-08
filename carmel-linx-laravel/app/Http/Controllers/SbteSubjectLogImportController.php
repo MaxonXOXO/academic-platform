@@ -56,7 +56,7 @@ class SbteSubjectLogImportController extends Controller
         $tempPath = $file->getRealPath();
 
         // Fetch all active/approved students in this classroom
-        $classroomStudents = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $classroomStudents = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->where(function ($q) {
                 $q->where("status", "Approved")->orWhere("status", "Active");
             })

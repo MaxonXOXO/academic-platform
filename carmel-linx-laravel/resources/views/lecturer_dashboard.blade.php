@@ -1080,7 +1080,11 @@
             <h3 class="text-lg font-black text-slate-200">My Assigned Batches & Classrooms</h3>
             <p id="assignedClassroomSubtext" class="text-sm text-slate-400 mt-0.5">Select a subject to enter the virtual classroom for assignments and assessments.</p>
           </div>
-          <div class="flex bg-slate-900 border border-slate-800 p-1 rounded-xl shadow-inner gap-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="lecturerAcademicYearFilter" onchange="loadLecturerBatches()" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-200 focus:outline-none focus:border-blue-500">
+              <option value="all">All Academic Years</option>
+            </select>
+            <div class="flex bg-slate-900 border border-slate-800 p-1 rounded-xl shadow-inner gap-1">
             <button onclick="setDashboardBatchFilter('active')" id="btnFilterActive" class="px-4 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white shadow transition-premium cursor-pointer flex items-center gap-1.5">
               <span class="material-symbols-rounded text-base">school</span>
               <span>Current Classes</span>
@@ -1093,6 +1097,7 @@
               <span class="material-symbols-rounded text-base">event_upcoming</span>
               <span>Upcoming Classes</span>
             </button>
+            </div>
           </div>
         </div>
         
@@ -2264,12 +2269,22 @@
       const grid = document.getElementById('lecturerBatchGrid');
       grid.innerHTML = '<div class="col-span-full py-12 text-center text-slate-500 font-bold text-[10px] animate-pulse">Loading batches...</div>';
 
-      fetch(`/api/lecturer/my-batches?status=${currentDashboardFilter}`, {
+      const ay = document.getElementById('lecturerAcademicYearFilter')?.value || 'all';
+      fetch(`/api/lecturer/my-batches?status=${currentDashboardFilter}&academic_year=${encodeURIComponent(ay)}`, {
         headers: { 'Content-Type': 'application/json' }
       })
       .then(res => res.json())
       .then(data => {
         if (data.status === 'SUCCESS') {
+          const aySelect = document.getElementById('lecturerAcademicYearFilter');
+          if (aySelect && Array.isArray(data.available_academic_years) && aySelect.options.length <= 1) {
+            data.available_academic_years.forEach(yr => {
+              const opt = document.createElement('option');
+              opt.value = yr;
+              opt.textContent = `AY ${yr}` + (yr === data.active_academic_year ? ' (Current)' : '');
+              aySelect.appendChild(opt);
+            });
+          }
           renderBatchCards(data.batches);
         } else {
           grid.innerHTML = `<div class="col-span-full p-4 bg-red-950/40 text-red-400 border border-red-900 rounded-xl text-[10px]">${data.message}</div>`;

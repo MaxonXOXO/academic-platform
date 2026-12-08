@@ -1458,10 +1458,22 @@
             </tr>
           `;
         } else {
+          const isSuperAdmin = @json(Session::get('userRole') === 'Super_Admin');
           allotted.forEach((st, idx) => {
             let badgeColor = 'bg-blue-500/20 text-blue-300';
             if (st.allocation_source === 'option_1_fcfs') badgeColor = 'bg-emerald-500/20 text-emerald-300';
-            if (st.allocation_source === 'admin_override') badgeColor = 'bg-purple-500/20 text-purple-300';
+            if (isSuperAdmin && st.allocation_source === 'admin_override') badgeColor = 'bg-purple-500/20 text-purple-300';
+
+            let sourceLabel = 'FCFS Allotment';
+            if (isSuperAdmin) {
+              sourceLabel = (st.allocation_source || 'allotted').replace(/_/g, ' ');
+            } else {
+              if (st.allotted_course_id == st.option_1_course_id) sourceLabel = 'Option 1 (FCFS)';
+              else if (st.allotted_course_id == st.option_2_course_id) sourceLabel = 'Option 2 (FCFS)';
+              else if (st.allotted_course_id == st.option_3_course_id) sourceLabel = 'Option 3 (FCFS)';
+              else if (st.allotted_course_id == st.option_4_course_id) sourceLabel = 'Option 4 (FCFS)';
+              else if (st.allotted_course_id == st.option_5_course_id) sourceLabel = 'Option 5 (FCFS)';
+            }
 
             html += `
               <tr class="hover:bg-slate-800/40 transition-premium">
@@ -1475,7 +1487,7 @@
                 </td>
                 <td class="py-2 px-3">
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeColor}">
-                    ${(st.allocation_source || 'allotted').replace(/_/g, ' ')}
+                    ${sourceLabel}
                   </span>
                 </td>
                 <td class="py-2 px-3 text-slate-300 text-[11px]">

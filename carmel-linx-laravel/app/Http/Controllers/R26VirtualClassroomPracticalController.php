@@ -287,7 +287,7 @@ class R26VirtualClassroomPracticalController extends Controller
         $classroom    = $this->getClassroom($batchSubject->classroom_id);
         if (!$classroom) abort(404, 'Classroom not found.');
 
-        $students  = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students  = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get();
         $labBatches = R26StudentLabBatch::where('batch_subject_id', $subjectId)->get()->keyBy('reg_no');
@@ -1328,7 +1328,7 @@ class R26VirtualClassroomPracticalController extends Controller
     {
         $batchSubject = BatchSubject::findOrFail($subjectId);
         $classroom    = $this->getClassroom($batchSubject->classroom_id);
-        $students     = Student::getClassroomStudentsQuery($batchSubject->classroom_id)
+        $students     = Student::getClassroomStudentsQuery($batchSubject->classroom_id, (int)$batchSubject->semester)
             ->orderByRaw('ISNULL(roll_no) ASC, CAST(roll_no AS UNSIGNED) ASC, CASE WHEN admission_type = \'LET\' THEN 1 ELSE 0 END ASC, UPPER(name) ASC')
             ->get();
         $labBatches   = R26StudentLabBatch::where('batch_subject_id', $subjectId)->get()->keyBy('reg_no');

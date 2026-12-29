@@ -440,34 +440,25 @@
                         <i class="fa-solid fa-clock text-sky-400 text-sm"></i>
                         <span>Branch Timetables & Class Status</span>
                     </h3>
-                    <span class="text-[10px] font-mono font-bold text-slate-400">Sem 1, 3 & 5</span>
+                    <span class="text-[10px] font-mono font-bold text-slate-400">Sem 2, 4 & 6</span>
                 </div>
 
-                <!-- Semester Tabs (Sem 1, Sem 3, Sem 5) -->
+                <!-- Semester Tabs (Sem 2, Sem 4, Sem 6) -->
                 <div class="flex items-center gap-2">
-                    <button type="button" onclick="switchSemesterTt(1)" id="semTtBtn1" class="flex-1 py-1.5 rounded-xl text-xs font-bold transition-all bg-blue-600 text-white shadow">
-                        Sem 1
+                    <button type="button" onclick="switchSemesterTt(2)" id="semTtBtn2" class="flex-1 py-1.5 rounded-xl text-xs font-bold transition-all bg-blue-600 text-white shadow">
+                        Sem 2
                     </button>
-                    <button type="button" onclick="switchSemesterTt(3)" id="semTtBtn3" class="flex-1 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white bg-slate-900 border border-slate-800">
-                        Sem 3
+                    <button type="button" onclick="switchSemesterTt(4)" id="semTtBtn4" class="flex-1 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white bg-slate-900 border border-slate-800">
+                        Sem 4
                     </button>
-                    <button type="button" onclick="switchSemesterTt(5)" id="semTtBtn5" class="flex-1 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white bg-slate-900 border border-slate-800">
-                        Sem 5
+                    <button type="button" onclick="switchSemesterTt(6)" id="semTtBtn6" class="flex-1 py-1.5 rounded-xl text-xs font-bold transition-all text-slate-400 hover:text-white bg-slate-900 border border-slate-800">
+                        Sem 6
                     </button>
                 </div>
 
                 <!-- Semester Periods Content List -->
-                @foreach([1, 3, 5] as $semNum)
-                    <div id="semTtPane{{ $semNum }}" class="sem-tt-pane {{ $semNum == 1 ? '' : 'hidden' }} space-y-2">
-                        @if($semNum == 3 || $semNum == 5)
-                            <div class="p-2 rounded-xl bg-sky-950/40 border border-sky-500/20 flex items-center justify-between text-[11px] text-sky-300">
-                                <span class="flex items-center gap-1.5">
-                                    <i class="fa-solid fa-circle-info text-sky-400"></i>
-                                    <span>Rev 2021 classes ended on 06 Oct. Timetable closed for exams.</span>
-                                </span>
-                                <span class="font-mono text-[10px] text-sky-400 bg-sky-500/10 px-1.5 py-0.5 rounded border border-sky-500/20">Exams: 13 Oct</span>
-                            </div>
-                        @endif
+                @foreach([2, 4, 6] as $semNum)
+                    <div id="semTtPane{{ $semNum }}" class="sem-tt-pane {{ $semNum == 2 ? '' : 'hidden' }} space-y-2">
                         @if(isset($semesterSchedules[$semNum]))
                             <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
                                 <span>Subjects: <strong class="text-slate-200">{{ $semesterSchedules[$semNum]['subjects_count'] }}</strong></span>

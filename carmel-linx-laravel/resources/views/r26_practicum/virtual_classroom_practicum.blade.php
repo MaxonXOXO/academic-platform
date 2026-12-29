@@ -1270,6 +1270,10 @@
             <!-- ========================================================================= -->
             <!-- TAB 5: LAB SERIES EXAMS (SERIES 1 & 2 &bull; MAX 10 CIA)                  -->
             <!-- ========================================================================= -->
+            @php
+                // Strict class-only override: CE_2026_2029 Sem 1 CE-1011 (Amalu Mariya Joseph)
+                $isStrictLabTotal40Split = ((int) $batchSubject->id === 8);
+            @endphp
             <div id="tab-labseries" class="tab-panel glass-card p-3 sm:p-5 rounded-2xl border border-slate-800 space-y-5 hidden w-full max-w-full overflow-hidden">
                 <div class="flex flex-col md:flex-row items-start md:items-center justify-between border-b border-slate-800/80 pb-4 gap-3">
                     <div>
@@ -1278,7 +1282,11 @@
                             <span>Laboratory Series Examinations (Lab Test 1 &amp; Lab Test 2)</span>
                         </h2>
                         <p class="text-xs text-slate-400 mt-0.5">
-                            Lab Test 1 (CO1 + CO2 &bull; Max <strong>40M</strong>) &bull; Lab Test 2 (CO3 + CO4 &bull; Max <strong>40M</strong>) &bull; Average (/40) converted to <strong>10 CIA Marks</strong>
+                            @if($isStrictLabTotal40Split)
+                                Lab Test 1 (Max <strong>40M</strong> &rarr; auto-split equally to CO1 &amp; CO2 for attainment) &bull; Lab Test 2 (Max <strong>40M</strong> &rarr; auto-split equally to CO3 &amp; CO4 for attainment) &bull; Average (/40) converted to <strong>10 CIA Marks</strong>
+                            @else
+                                Lab Test 1 (CO1 + CO2 &bull; Max <strong>40M</strong>) &bull; Lab Test 2 (CO3 + CO4 &bull; Max <strong>40M</strong>) &bull; Average (/40) converted to <strong>10 CIA Marks</strong>
+                            @endif
                         </p>
                     </div>
                     <div class="flex items-center gap-2 flex-wrap">
@@ -1345,30 +1353,61 @@
                                     <td class="p-2 font-semibold text-slate-200 border-r border-slate-800 truncate text-xs sm:text-sm" title="{{ $student['name'] }}">
                                         {{ $student['name'] }}
                                     </td>
-                                    <!-- Lab 1: CO1 -->
-                                    <td class="p-1.5 text-center border-r border-slate-800">
-                                        <input type="number" step="0.5" min="0" max="20" class="sp-input w-20 bg-slate-950 border border-slate-700/80 rounded px-1.5 py-1.5 text-sm sm:text-base font-bold font-mono text-center text-white focus:border-cyan-500 outline-none nav-input shadow-xs" data-reg="{{ $reg }}" data-series="CO1" value="{{ $co1p }}" oninput="autoSaveSeriesPractical(this)">
-                                    </td>
-                                    <!-- Lab 1: CO2 -->
-                                    <td class="p-1.5 text-center border-r border-slate-800">
-                                        <input type="number" step="0.5" min="0" max="20" class="sp-input w-20 bg-slate-950 border border-slate-700/80 rounded px-1.5 py-1.5 text-sm sm:text-base font-bold font-mono text-center text-white focus:border-cyan-500 outline-none nav-input shadow-xs" data-reg="{{ $reg }}" data-series="CO2" value="{{ $co2p }}" oninput="autoSaveSeriesPractical(this)">
-                                    </td>
-                                    <!-- Lab 1 Total -->
-                                    <td class="p-2 text-center font-mono font-bold text-cyan-300 border-r border-slate-800 bg-cyan-950/10 sp-s1-tot text-sm sm:text-base">
-                                        {{ $sp1Tot }}
-                                    </td>
-                                    <!-- Lab 2: CO3 -->
-                                    <td class="p-1.5 text-center border-r border-slate-800">
-                                        <input type="number" step="0.5" min="0" max="20" class="sp-input w-20 bg-slate-950 border border-slate-700/80 rounded px-1.5 py-1.5 text-sm sm:text-base font-bold font-mono text-center text-white focus:border-cyan-500 outline-none nav-input shadow-xs" data-reg="{{ $reg }}" data-series="CO3" value="{{ $co3p }}" oninput="autoSaveSeriesPractical(this)">
-                                    </td>
-                                    <!-- Lab 2: CO4 -->
-                                    <td class="p-1.5 text-center border-r border-slate-800">
-                                        <input type="number" step="0.5" min="0" max="20" class="sp-input w-20 bg-slate-950 border border-slate-700/80 rounded px-1.5 py-1.5 text-sm sm:text-base font-bold font-mono text-center text-white focus:border-cyan-500 outline-none nav-input shadow-xs" data-reg="{{ $reg }}" data-series="CO4" value="{{ $co4p }}" oninput="autoSaveSeriesPractical(this)">
-                                    </td>
-                                    <!-- Lab 2 Total -->
-                                    <td class="p-2 text-center font-mono font-bold text-teal-300 border-r border-slate-800 bg-teal-950/10 sp-s2-tot text-sm sm:text-base">
-                                        {{ $sp2Tot }}
-                                    </td>
+                                    @if($isStrictLabTotal40Split)
+                                        @php
+                                            $sp1Input = ($student['series1_practical_total'] ?? 0) > 0 ? $student['series1_practical_total'] : '';
+                                            $sp2Input = ($student['series2_practical_total'] ?? 0) > 0 ? $student['series2_practical_total'] : '';
+                                        @endphp
+                                        <!-- Lab 1: CO1 (View-only equal split) -->
+                                        <td class="p-1.5 text-center border-r border-slate-800">
+                                            <input type="number" step="0.5" min="0" max="20" class="sp-co-view w-20 bg-slate-900/60 border border-slate-800 rounded px-1.5 py-1.5 text-sm sm:text-base font-bold font-mono text-center text-slate-400 cursor-not-allowed outline-none" data-reg="{{ $reg }}" data-series="CO1" value="{{ $co1p }}" disabled readonly title="Auto-split equally from Lab Test 1 Total (40)">
+                                        </td>
+                                        <!-- Lab 1: CO2 (View-only equal split) -->
+                                        <td class="p-1.5 text-center border-r border-slate-800">
+                                            <input type="number" step="0.5" min="0" max="20" class="sp-co-view w-20 bg-slate-900/60 border border-slate-800 rounded px-1.5 py-1.5 text-sm sm:text-base font-bold font-mono text-center text-slate-400 cursor-not-allowed outline-none" data-reg="{{ $reg }}" data-series="CO2" value="{{ $co2p }}" disabled readonly title="Auto-split equally from Lab Test 1 Total (40)">
+                                        </td>
+                                        <!-- Lab 1 Total (Editable /40) -->
+                                        <td class="p-1.5 text-center border-r border-slate-800 bg-cyan-950/15">
+                                            <input type="number" step="0.5" min="0" max="40" class="sp-input w-20 bg-slate-950 border border-cyan-600/70 rounded px-1.5 py-1.5 text-sm sm:text-base font-bold font-mono text-center text-cyan-300 focus:border-cyan-400 outline-none nav-input shadow-xs" data-reg="{{ $reg }}" data-series="Series 1" value="{{ $sp1Input }}" oninput="autoSaveSeriesPracticalTotal40(this)">
+                                        </td>
+                                        <!-- Lab 2: CO3 (View-only equal split) -->
+                                        <td class="p-1.5 text-center border-r border-slate-800">
+                                            <input type="number" step="0.5" min="0" max="20" class="sp-co-view w-20 bg-slate-900/60 border border-slate-800 rounded px-1.5 py-1.5 text-sm sm:text-base font-bold font-mono text-center text-slate-400 cursor-not-allowed outline-none" data-reg="{{ $reg }}" data-series="CO3" value="{{ $co3p }}" disabled readonly title="Auto-split equally from Lab Test 2 Total (40)">
+                                        </td>
+                                        <!-- Lab 2: CO4 (View-only equal split) -->
+                                        <td class="p-1.5 text-center border-r border-slate-800">
+                                            <input type="number" step="0.5" min="0" max="20" class="sp-co-view w-20 bg-slate-900/60 border border-slate-800 rounded px-1.5 py-1.5 text-sm sm:text-base font-bold font-mono text-center text-slate-400 cursor-not-allowed outline-none" data-reg="{{ $reg }}" data-series="CO4" value="{{ $co4p }}" disabled readonly title="Auto-split equally from Lab Test 2 Total (40)">
+                                        </td>
+                                        <!-- Lab 2 Total (Editable /40) -->
+                                        <td class="p-1.5 text-center border-r border-slate-800 bg-teal-950/15">
+                                            <input type="number" step="0.5" min="0" max="40" class="sp-input w-20 bg-slate-950 border border-teal-600/70 rounded px-1.5 py-1.5 text-sm sm:text-base font-bold font-mono text-center text-teal-300 focus:border-teal-400 outline-none nav-input shadow-xs" data-reg="{{ $reg }}" data-series="Series 2" value="{{ $sp2Input }}" oninput="autoSaveSeriesPracticalTotal40(this)">
+                                        </td>
+                                    @else
+                                        <!-- Lab 1: CO1 -->
+                                        <td class="p-1.5 text-center border-r border-slate-800">
+                                            <input type="number" step="0.5" min="0" max="20" class="sp-input w-20 bg-slate-950 border border-slate-700/80 rounded px-1.5 py-1.5 text-sm sm:text-base font-bold font-mono text-center text-white focus:border-cyan-500 outline-none nav-input shadow-xs" data-reg="{{ $reg }}" data-series="CO1" value="{{ $co1p }}" oninput="autoSaveSeriesPractical(this)">
+                                        </td>
+                                        <!-- Lab 1: CO2 -->
+                                        <td class="p-1.5 text-center border-r border-slate-800">
+                                            <input type="number" step="0.5" min="0" max="20" class="sp-input w-20 bg-slate-950 border border-slate-700/80 rounded px-1.5 py-1.5 text-sm sm:text-base font-bold font-mono text-center text-white focus:border-cyan-500 outline-none nav-input shadow-xs" data-reg="{{ $reg }}" data-series="CO2" value="{{ $co2p }}" oninput="autoSaveSeriesPractical(this)">
+                                        </td>
+                                        <!-- Lab 1 Total -->
+                                        <td class="p-2 text-center font-mono font-bold text-cyan-300 border-r border-slate-800 bg-cyan-950/10 sp-s1-tot text-sm sm:text-base">
+                                            {{ $sp1Tot }}
+                                        </td>
+                                        <!-- Lab 2: CO3 -->
+                                        <td class="p-1.5 text-center border-r border-slate-800">
+                                            <input type="number" step="0.5" min="0" max="20" class="sp-input w-20 bg-slate-950 border border-slate-700/80 rounded px-1.5 py-1.5 text-sm sm:text-base font-bold font-mono text-center text-white focus:border-cyan-500 outline-none nav-input shadow-xs" data-reg="{{ $reg }}" data-series="CO3" value="{{ $co3p }}" oninput="autoSaveSeriesPractical(this)">
+                                        </td>
+                                        <!-- Lab 2: CO4 -->
+                                        <td class="p-1.5 text-center border-r border-slate-800">
+                                            <input type="number" step="0.5" min="0" max="20" class="sp-input w-20 bg-slate-950 border border-slate-700/80 rounded px-1.5 py-1.5 text-sm sm:text-base font-bold font-mono text-center text-white focus:border-cyan-500 outline-none nav-input shadow-xs" data-reg="{{ $reg }}" data-series="CO4" value="{{ $co4p }}" oninput="autoSaveSeriesPractical(this)">
+                                        </td>
+                                        <!-- Lab 2 Total -->
+                                        <td class="p-2 text-center font-mono font-bold text-teal-300 border-r border-slate-800 bg-teal-950/10 sp-s2-tot text-sm sm:text-base">
+                                            {{ $sp2Tot }}
+                                        </td>
+                                    @endif
                                     <!-- Lab Avg (/40) -->
                                     <td class="p-2 text-center font-mono font-bold text-slate-300 border-r border-slate-800 sp-avg-tot text-sm sm:text-base">
                                         {{ $prAvg }}
@@ -2767,6 +2806,80 @@
                         })
                     });
                     if (indicator) {
+                        indicator.innerHTML = '<span class="material-symbols-rounded text-sm text-emerald-400">check_circle</span> <span class="text-emerald-400">Saved</span>';
+                        setTimeout(() => {
+                            indicator.innerHTML = '<span class="material-symbols-rounded text-sm">bolt</span> Auto-Saves on Typing';
+                        }, 2500);
+                    }
+                } catch (err) { console.error(err); }
+            }, 450);
+        }
+
+        const spTotal40DebounceTimers = {};
+        function autoSaveSeriesPracticalTotal40(inputEl) {
+            const regNo = inputEl.getAttribute('data-reg');
+            const seriesNo = inputEl.getAttribute('data-series');
+            const row = document.querySelector(`.lab-series-row[data-reg-no="${regNo}"]`);
+            if (!row) return;
+
+            let rawVal = parseFloat(inputEl.value);
+            if (!isNaN(rawVal) && rawVal > 40) {
+                rawVal = 40;
+                inputEl.value = 40;
+            } else if (!isNaN(rawVal) && rawVal < 0) {
+                rawVal = 0;
+                inputEl.value = 0;
+            }
+
+            const s1Raw = parseFloat(row.querySelector('input[data-series="Series 1"]')?.value);
+            const s2Raw = parseFloat(row.querySelector('input[data-series="Series 2"]')?.value);
+            const s1Tot = isNaN(s1Raw) ? 0 : Math.min(40, Math.max(0, s1Raw));
+            const s2Tot = isNaN(s2Raw) ? 0 : Math.min(40, Math.max(0, s2Raw));
+
+            // Equal split into CO1/CO2 and CO3/CO4 for view & attainment
+            const co1Val = s1Tot > 0 ? Number((s1Tot / 2.0).toFixed(2)) : '';
+            const co2Val = co1Val;
+            const co3Val = s2Tot > 0 ? Number((s2Tot / 2.0).toFixed(2)) : '';
+            const co4Val = co3Val;
+
+            const co1El = row.querySelector('input[data-series="CO1"]');
+            const co2El = row.querySelector('input[data-series="CO2"]');
+            const co3El = row.querySelector('input[data-series="CO3"]');
+            const co4El = row.querySelector('input[data-series="CO4"]');
+            if (co1El) co1El.value = co1Val;
+            if (co2El) co2El.value = co2Val;
+            if (co3El) co3El.value = co3Val;
+            if (co4El) co4El.value = co4Val;
+
+            const prAvg = (s1Tot + s2Tot) / 2.0;
+            const pr10 = Math.round(((prAvg / 40.0) * 10.0) * 2) / 2;
+
+            row.querySelector('.sp-avg-tot').textContent = prAvg.toFixed(1);
+            row.querySelector('.sp-row-cie').textContent = pr10.toFixed(2);
+
+            // Sync to CIE Register
+            const cieCell = document.getElementById('cie-cell-pr-' + regNo);
+            if (cieCell) cieCell.textContent = pr10.toFixed(2);
+            recalculatePracticumCieRow(regNo);
+
+            // Debounced Save keyed per student + series
+            const timerKey = `${regNo}_${seriesNo}`;
+            clearTimeout(spTotal40DebounceTimers[timerKey]);
+            const indicator = document.getElementById('sp-autosave-indicator');
+            if (indicator) indicator.innerHTML = '<span class="material-symbols-rounded text-sm animate-spin text-amber-400">sync</span> <span class="text-amber-400">Saving...</span>';
+
+            const saveScore = seriesNo === 'Series 1' ? s1Tot : s2Tot;
+            spTotal40DebounceTimers[timerKey] = setTimeout(async () => {
+                try {
+                    const res = await fetch(`/api/r26/classroom/practicum/${subjectId}/evaluate/series-practical`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                        body: JSON.stringify({
+                            series_no: seriesNo,
+                            marks_data: [{ reg_no: regNo, total_score_40: saveScore }]
+                        })
+                    });
+                    if (res.ok && indicator) {
                         indicator.innerHTML = '<span class="material-symbols-rounded text-sm text-emerald-400">check_circle</span> <span class="text-emerald-400">Saved</span>';
                         setTimeout(() => {
                             indicator.innerHTML = '<span class="material-symbols-rounded text-sm">bolt</span> Auto-Saves on Typing';

@@ -442,8 +442,9 @@ class DataController extends Controller
 
             $cleanMobile = preg_replace('/[^0-9]/', '', $tutorMobile);
 
-            // Find all classes this tutor/mentor is supervising (checking R21 & R26)
-            $classes1 = ClassManagement::where(function($q) use ($tutorMobile, $cleanMobile) {
+            // Find all classes this tutor/mentor is supervising (checking R21 & R26, excluding S6 Open Elective virtual rooms)
+            $classes1 = ClassManagement::where('classroom_id', 'not like', '%_OE')
+                ->where(function($q) use ($tutorMobile, $cleanMobile) {
                 $q->where('tutor_mobile_no', $tutorMobile)
                   ->orWhere('mentor_mobile_no', $tutorMobile);
                 if ($cleanMobile) {

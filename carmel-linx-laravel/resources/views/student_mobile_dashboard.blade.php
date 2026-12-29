@@ -742,34 +742,44 @@
                     </div>
                     @endif
 
-                    <!-- Official Notice: Daily Timetable Stopped as Official Classes Have Ended -->
-                    <div class="p-3.5 rounded-3" style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.9) 100%); border: 1px solid rgba(56, 189, 248, 0.3); border-left: 4px solid #38bdf8;">
-                        <div class="d-flex align-items-start gap-3">
-                            <div class="p-2.5 rounded-circle flex-shrink-0 d-flex align-items-center justify-content-center" style="background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.35); width: 42px; height: 42px;">
-                                <i class="fa-solid fa-calendar-check text-cyan fs-5"></i>
-                            </div>
-                            <div class="flex-grow-1">
-                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-1">
-                                    <strong class="text-white" style="font-size: 0.92rem; font-weight: 800;">Semester Examinations Active</strong>
-                                    <span class="badge bg-slate-800 text-slate-300 font-mono" style="font-size: 0.68rem; border: 1px solid rgba(255,255,255,0.1);">S1 Exams: 26 Nov 2026</span>
+                    @php
+                        $hasPublishedSchedule = collect($hourlyStatus ?? [])->contains(fn($h) => !empty($h['subject_code']));
+                    @endphp
+                    @if($hasPublishedSchedule)
+                        <div class="space-y-2">
+                            @foreach($hourlyStatus as $slot)
+                                <div class="p-2.5 rounded-3 d-flex align-items-center justify-content-between gap-2" style="background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(255, 255, 255, 0.08);">
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="badge bg-slate-800 text-cyan font-mono" style="font-size: 0.65rem;">P{{ $slot['period'] }}</span>
+                                            <span class="text-slate-400" style="font-size: 0.68rem;">{{ $slot['time_slot'] }}</span>
+                                        </div>
+                                        <div class="text-white fw-semibold text-truncate mt-1" style="font-size: 0.8rem;">{{ $slot['subject_name'] }}</div>
+                                    </div>
+                                    <span class="badge {{ $slot['badge_class'] }}" style="font-size: 0.65rem;">{{ $slot['status'] }}</span>
                                 </div>
-                                <p class="text-slate-300 mb-2" style="font-size: 0.8rem; line-height: 1.45;">
-                                    Daily period timetables are paused: <strong>Rev 2026 Sem 1</strong> examinations commenced on <strong>26 November 2026</strong>, and <strong>Sem 3 &amp; Sem 5</strong> practical examinations are in progress.
-                                </p>
-                                <div class="p-2 rounded-2 d-flex align-items-center gap-2 mb-2" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.25);">
-                                    <i class="fa-solid fa-clock-rotate-left text-emerald-400" style="font-size: 0.85rem;"></i>
-                                    <span class="text-emerald-300 font-semibold" style="font-size: 0.74rem;">
-                                        Sem 4 &amp; Sem 6 classes will commence in December 2026.
-                                    </span>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="p-3.5 rounded-3" style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.9) 100%); border: 1px solid rgba(56, 189, 248, 0.25); border-left: 4px solid #38bdf8;">
+                            <div class="d-flex align-items-start gap-3">
+                                <div class="p-2.5 rounded-circle flex-shrink-0 d-flex align-items-center justify-content-center" style="background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3); width: 40px; height: 40px;">
+                                    <i class="fa-solid fa-calendar-days text-cyan fs-6"></i>
                                 </div>
-                                <div class="d-flex flex-wrap gap-2 pt-1 border-top border-slate-700 border-opacity-50" style="font-size: 0.72rem;">
-                                    <span class="text-slate-400">
-                                        <i class="fa-solid fa-circle-info text-cyan me-1"></i> Check <strong>Attendance</strong> tab for official tutor attendance &amp; No Due Slip.
-                                    </span>
+                                <div class="flex-grow-1">
+                                    <strong class="text-white d-block mb-1" style="font-size: 0.9rem; font-weight: 800;">Semester {{ $student->semester ?? '' }} Timetable Pending</strong>
+                                    <p class="text-slate-300 mb-2" style="font-size: 0.78rem; line-height: 1.45;">
+                                        The daily period timetable for your current semester has not been released yet. Once published by your department, today's periods will appear here automatically.
+                                    </p>
+                                    <div class="pt-1 border-top border-slate-700 border-opacity-50" style="font-size: 0.72rem;">
+                                        <span class="text-slate-400">
+                                            <i class="fa-solid fa-circle-info text-cyan me-1"></i> Check the <strong>Attendance</strong> tab for subject-wise attendance and marks.
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    @endif
                 </div>
 
                 <!-- Quick Action Shortcuts -->

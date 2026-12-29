@@ -1108,11 +1108,12 @@ class R26VirtualClassroomPracticumController extends Controller
 
         $batchSubject = BatchSubject::find($subjectId);
         $practicumCourseFile = $batchSubject ? R26PracticumCourseFile::where('batch_subject_id', $subjectId)->first() : null;
+        $isStrictLabTotal40Split = ((int) $subjectId === 8);
         $isBasicScienceSubject = $batchSubject && (
             $this->isChemistryPracticum($batchSubject)
             || (($this->resolveSubjectType($practicumCourseFile, $batchSubject)['type'] ?? '') === 'basic_science')
         );
-        if ($isBasicScienceSubject && in_array($seriesNo, ['CO1', 'CO2', 'CO3', 'CO4'])) {
+        if (($isBasicScienceSubject || $isStrictLabTotal40Split) && in_array($seriesNo, ['CO1', 'CO2', 'CO3', 'CO4'])) {
             return response()->json([
                 'status' => 'ERROR',
                 'message' => 'Marks can only be entered in Series 1 and Series 2. CO1–CO4 are auto-split equally for attainment.'
@@ -1131,6 +1132,9 @@ class R26VirtualClassroomPracticumController extends Controller
                 $total40 = floatval($row['total_score_40']);
             } else {
                 $total40 = $w + $s + $o + $v + $r;
+            }
+            if ($isStrictLabTotal40Split) {
+                $total40 = max(0.0, min(40.0, $total40));
             }
             $isAbsent = !empty($row['is_absent']);
 

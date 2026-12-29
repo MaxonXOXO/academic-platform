@@ -247,11 +247,9 @@ class StudentAttendanceController extends Controller
             ->orderBy('period', 'asc')
             ->get();
 
-        // Load student classroom timetable for activeDayOrder (stopped during S3/S5 exams and S1 exams from 26 Nov 2026)
+        // Load student classroom timetable for activeDayOrder using semester-scoped path
         $classTtSlots = [];
-        $isExamTimetableStopped = in_array((int)$student->semester, [3, 5])
-            || (date('Y-m-d') >= '2026-11-26' && ((int)$student->semester === 1 || str_contains((string)$student->classroom_id, '2026')));
-        if (!$isExamTimetableStopped && $student->classroom_id) {
+        if ($student->classroom_id) {
             $ttFile = \App\Http\Controllers\DataController::resolveTimetablePath($student->classroom_id, (int)($student->semester ?? 1));
             if (file_exists($ttFile)) {
                 $rawTt = json_decode(file_get_contents($ttFile), true);

@@ -33,8 +33,9 @@ class MentoringController extends Controller
         if (!$mobileNo) return [];
         $cleanMobile = preg_replace('/[^0-9]/', '', $mobileNo);
 
-        // As Tutor (Mentor-1) for classrooms (R21 and R26)
-        $asTutor21 = ClassManagement::where(function($q) use ($mobileNo, $cleanMobile) {
+        // As Tutor (Mentor-1) for classrooms (R21 and R26, excluding S6 Open Elective virtual rooms)
+        $asTutor21 = ClassManagement::where('classroom_id', 'not like', '%_OE')
+            ->where(function($q) use ($mobileNo, $cleanMobile) {
             $q->where('tutor_mobile_no', $mobileNo);
             if ($cleanMobile) $q->orWhere('tutor_mobile_no', $cleanMobile);
         })->pluck('classroom_id')->toArray();
@@ -46,8 +47,9 @@ class MentoringController extends Controller
 
         $asTutor = array_merge($asTutor21, $asTutor26);
 
-        // As Mentor-2 for classrooms (R21 and R26)
-        $asMentor21 = ClassManagement::where(function($q) use ($mobileNo, $cleanMobile) {
+        // As Mentor-2 for classrooms (R21 and R26, excluding S6 Open Elective virtual rooms)
+        $asMentor21 = ClassManagement::where('classroom_id', 'not like', '%_OE')
+            ->where(function($q) use ($mobileNo, $cleanMobile) {
             $q->where('mentor_mobile_no', $mobileNo);
             if ($cleanMobile) $q->orWhere('mentor_mobile_no', $cleanMobile);
         })->pluck('classroom_id')->toArray();
@@ -2107,9 +2109,10 @@ class MentoringController extends Controller
             $subj->is_practical = $prog['is_practical'];
         }
 
-        // 2. Classrooms where staff is Tutor (Mentor-1) or Mentor-2
+        // 2. Classrooms where staff is Tutor (Mentor-1) or Mentor-2 (excluding S6 Open Elective virtual rooms)
         $cleanMobile = preg_replace('/[^0-9]/', '', $userId);
-        $cls21 = ClassManagement::where(function($q) use ($userId, $cleanMobile) {
+        $cls21 = ClassManagement::where('classroom_id', 'not like', '%_OE')
+            ->where(function($q) use ($userId, $cleanMobile) {
             $q->where('tutor_mobile_no', $userId)
               ->orWhere('mentor_mobile_no', $userId);
             if ($cleanMobile) {
@@ -2247,18 +2250,22 @@ class MentoringController extends Controller
         $dir = storage_path("app/timetables");
         if (is_dir($dir)) {
             $files = glob($dir . "/*.json");
-            $r21ClassroomIds = DB::table('class_management')->pluck('classroom_id')->toArray();
-
             foreach ($files as $file) {
-                $cId = str_replace(['.json', $dir . '/'], '', $file);
+                $rawName = str_replace(['.json', $dir . '/'], '', $file);
+                $cId = $rawName;
+                $fileSem = null;
+                if (preg_match('/^(.+)_S(\d+)$/', $rawName, $m)) {
+                    $cId = $m[1];
+                    $fileSem = (int)$m[2];
+                }
 
-                // Revision 2021 (S3 & S5) classes ended on 6 Oct 2026 (practical exams ongoing).
-                // Revision 2026 (S1) exams commenced from 26 Nov 2026; S4 & S6 start in Dec 2026.
-                $isRev2021Classroom = in_array($cId, $r21ClassroomIds) ||
-                    str_contains($cId, '2024') ||
-                    str_contains($cId, '2025');
-                $isRev2026Sem1Stopped = (date('Y-m-d') >= '2026-11-26') && str_contains($cId, '2026');
-                if ($isRev2021Classroom || $isRev2026Sem1Stopped) {
+                $clsRec = DB::table('r26_class_management')->where('classroom_id', $cId)->first()
+                    ?? DB::table('class_management')->where('classroom_id', $cId)->first();
+                $curSem = $clsRec ? (int)($clsRec->current_semester ?? 1) : null;
+                if ($curSem && $fileSem !== null && $fileSem !== $curSem) {
+                    continue;
+                }
+                if ($curSem && $fileSem === null && (!in_array($curSem, [1, 3, 5], true) || file_exists($dir . "/{$cId}_S{$curSem}.json"))) {
                     continue;
                 }
 
@@ -2395,19 +2402,6 @@ class MentoringController extends Controller
                                         }
 
                                         $staffNameDisplay = is_array($slotStaff) ? implode(', ', $slotStaff) : (string)($slotStaff ?? '');
-
-                                        // Stop display of Rev 2021 (Sem 3 & Sem 5) and Rev 2026 (Sem 1 from 26 Nov 2026) subjects in staff today's timetable
-                                        $subRev = strtoupper((string)($assignedSub->syllabus_revision_code ?? ''));
-                                        $subSem = (int)($assignedSub->semester ?? 0);
-                                        $isSem1Stopped = (date('Y-m-d') >= '2026-11-26') && ($subRev === 'REV2026' || $subSem === 1 || str_contains($cId, '2026'));
-                                        if (
-                                            $subRev === 'REV2021' ||
-                                            in_array($subSem, [3, 5]) ||
-                                            preg_match('/^[35]\d{3}$/', (string)$subCode) ||
-                                            $isSem1Stopped
-                                        ) {
-                                            continue;
-                                        }
 
                                         $fullTimetablesByDay[$dayKey][] = (object) [
                                             'period' => (int)$period,

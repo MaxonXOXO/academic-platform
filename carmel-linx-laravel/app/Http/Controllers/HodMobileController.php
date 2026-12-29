@@ -252,7 +252,7 @@ class HodMobileController extends Controller
         // 8. Active Day Order
         $defaultDayOrder = \App\Services\DayOrderService::getActiveDayOrder();
 
-        // 9. Branch Timetables & Live Class Status for 3 Semesters (S1, S3, S5)
+        // 9. Branch Timetables & Live Class Status for Current Semesters (S2, S4, S6)
         $periodTimings = [
             1 => '9:00 AM - 10:00 AM',
             2 => '10:00 AM - 11:00 AM',
@@ -263,7 +263,7 @@ class HodMobileController extends Controller
         ];
 
         $todayDate = now()->toDateString();
-        $targetSemesters = [1, 3, 5];
+        $targetSemesters = [2, 4, 6];
         $semesterSchedules = [];
 
         // Fetch all classrooms for this department (R21 and R26)
@@ -304,14 +304,8 @@ class HodMobileController extends Controller
             // Load saved timetable JSON file for this classroom if available
             $dayTt = null;
             $dayMap = ['Monday' => 'Day 1', 'Tuesday' => 'Day 2', 'Wednesday' => 'Day 3', 'Thursday' => 'Day 4', 'Friday' => 'Day 5'];
-            // Revision 2021 (S3 & S5) classes concluded on 6 Oct 2026 (practical exams ongoing).
-            // Revision 2026 (S1) exams commenced from 26 Nov 2026; S4 & S6 start in Dec 2026.
-            $isRev2021Sem = in_array((int)$sem, [3, 5]) ||
-                ($classroom && (str_contains($classroom->classroom_id, '2024') || str_contains($classroom->classroom_id, '2025')));
-            $isRev2026Sem1Stopped = (date('Y-m-d') >= '2026-11-26') && ((int)$sem === 1 || ($classroom && str_contains($classroom->classroom_id, '2026')));
-            $isExamStopped = $isRev2021Sem || $isRev2026Sem1Stopped;
 
-            if (!$isExamStopped && $classroom && !empty($classroom->classroom_id)) {
+            if ($classroom && !empty($classroom->classroom_id)) {
                 $ttFile = \App\Http\Controllers\DataController::resolveTimetablePath($classroom->classroom_id, (int)$sem);
                 if (file_exists($ttFile)) {
                     $rawTt = json_decode(file_get_contents($ttFile), true);
@@ -387,15 +381,15 @@ class HodMobileController extends Controller
                             'badge_class'  => 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
                         ];
                     } else {
-                        // NO timetable or classes concluded
+                        // No timetable set yet or free period
                         $periodsData[$p] = [
                             'period'       => $p,
                             'time_slot'    => $periodTimings[$p],
-                            'subject_code' => $isExamStopped ? '—' : 'FREE',
-                            'subject_name' => $isRev2026Sem1Stopped ? 'Classes Concluded (S1 Exams 26 Nov)' : ($isRev2021Sem ? 'Practical Exams (S3 & S5)' : 'Free Period'),
+                            'subject_code' => $dayTt === null ? '—' : 'FREE',
+                            'subject_name' => $dayTt === null ? 'Timetable Not Released' : 'Free Period',
                             'staff_name'   => '—',
-                            'topic'        => $isRev2021Sem ? 'Rev 2021 regular classes concluded on 06 Oct 2026' : 'No Class Scheduled',
-                            'status'       => $isRev2021Sem ? 'Concluded' : 'Free',
+                            'topic'        => $dayTt === null ? 'Timetable not yet released for this semester' : 'No Class Scheduled',
+                            'status'       => $dayTt === null ? 'Pending' : 'Free',
                             'badge_class'  => 'bg-slate-800/80 text-slate-400 border border-slate-700/60'
                         ];
                     }

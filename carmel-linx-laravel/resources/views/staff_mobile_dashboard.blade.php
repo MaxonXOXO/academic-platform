@@ -968,19 +968,6 @@
                         </button>
                     </div>
 
-                    <!-- Notice: Odd Semester Exams Active (S1 from 26 Nov, S3 & S5 Practicals; S4 & S6 Dec 2026) -->
-                    <div class="d-flex align-items-center justify-content-between gap-2 p-2 rounded-2 mb-2.5" style="background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(56, 189, 248, 0.25);">
-                        <div class="d-flex align-items-center gap-2">
-                            <i class="fa-solid fa-circle-info text-cyan flex-shrink-0" style="font-size: 0.82rem;"></i>
-                            <span class="text-slate-300" style="font-size: 0.72rem; line-height: 1.35;">
-                                <strong>Rev 2026 (S1)</strong> exams started 26 Nov; <strong>S3 &amp; S5</strong> practical exams ongoing. <strong>S4 &amp; S6</strong> start Dec 2026.
-                            </span>
-                        </div>
-                        <span class="badge text-cyan font-mono" style="font-size: 0.65rem; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.25); white-space: nowrap;">
-                            S1 Exams: 26 Nov
-                        </span>
-                    </div>
-
                     <!-- Hidden Collapsible Day Selection Panel -->
                     <div id="dayOrderPickerPanel" class="d-none mt-1 mb-3 p-2.5 rounded-3 bg-slate-900 border border-slate-800" style="background-color: #0f172a !important; border: 1px solid rgba(56, 189, 248, 0.25) !important;">
                         <div class="text-slate-300 mb-2" style="font-size: 0.74rem; color: #cbd5e1 !important;">
@@ -2896,18 +2883,7 @@
             });
 
             const rawSlots = allTimetablesByDay[dayKey] || [];
-            // Stop display of Rev 2021 (S3 & S5) and Rev 2026 (S1 from 26 Nov 2026) timetables in staff today's timetable
-            const isS1ExamStopped = new Date().toISOString().slice(0, 10) >= '2026-11-26';
-            const slots = rawSlots.filter(st => {
-                const rev = (st.syllabus_revision_code || '').toUpperCase();
-                const cId = st.classroom_id || '';
-                const code = String(st.subject_code || '');
-                if (rev.includes('2021') || rev.includes('R21') || rev.includes('REV2021')) return false;
-                if (cId.includes('2024') || cId.includes('2025')) return false;
-                if (/^[35]\d{3}$/.test(code)) return false;
-                if (isS1ExamStopped && (rev.includes('2026') || rev.includes('REV2026') || cId.includes('2026'))) return false;
-                return true;
-            });
+            const slots = rawSlots;
 
             const container = document.getElementById('timetableScheduleContainer');
             const badgeLabel = document.getElementById('selectedDayBadge');
@@ -2921,7 +2897,7 @@
                         <strong class="text-white d-block mb-1" style="font-size: 0.92rem;">No Classes Scheduled for You Today</strong>
                         <span class="text-secondary d-block" style="font-size: 0.76rem;">You have no allotted teaching periods on <strong>${dayKey}</strong>.</span>
                         <div class="mt-2.5 pt-2 border-top border-secondary border-opacity-25 text-slate-400" style="font-size: 0.72rem;">
-                            <i class="fa-solid fa-circle-info text-cyan me-1"></i> Rev 2026 (S1) exams commenced 26 Nov 2026; S3 &amp; S5 practical exams ongoing. S4 &amp; S6 start December 2026.
+                            <i class="fa-solid fa-circle-info text-cyan me-1"></i> Timetables for newly started semesters will appear here once released by your HOD.
                         </div>
                     </div>`;
                 return;

@@ -279,11 +279,13 @@
           <div class="flex justify-center text-xs font-bold mb-1">
             <a href="#" onclick="openRecoveryModal()" class="text-amber-400 hover:text-amber-300 transition-premium">Forgot ID / Password?</a>
           </div>
-          <p class="text-slate-400 text-xs">Don't have an account?</p>
-          <div class="flex justify-center gap-4 text-xs font-bold">
-            <a href="#" onclick="showRegister('student')" class="text-blue-400 hover:text-blue-300 transition-premium">Register as Student</a>
-            <span class="text-slate-700">|</span>
-            <a href="#" onclick="showRegister('staff')" class="text-blue-400 hover:text-blue-300 transition-premium">Register as Staff</a>
+          <div class="hidden">
+            <p class="text-slate-400 text-xs">Don't have an account?</p>
+            <div class="flex justify-center gap-4 text-xs font-bold">
+              <a href="#" onclick="showRegister('student')" class="text-blue-400 hover:text-blue-300 transition-premium">Register as Student</a>
+              <span class="text-slate-700">|</span>
+              <a href="#" onclick="showRegister('staff')" class="text-blue-400 hover:text-blue-300 transition-premium">Register as Staff</a>
+            </div>
           </div>
         </div>
       </div>
